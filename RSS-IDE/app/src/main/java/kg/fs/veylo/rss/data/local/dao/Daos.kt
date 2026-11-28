@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kg.fs.veylo.rss.data.local.entity.AccountEntity
 import kg.fs.veylo.rss.data.local.entity.AccountPublicationEntity
 import kg.fs.veylo.rss.data.local.entity.NotificationHistoryEntity
@@ -56,7 +57,7 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE oauthSubject = :subject LIMIT 1")
     suspend fun getAccountBySubject(subject: String): AccountEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(account: AccountEntity)
 
     @Query("DELETE FROM accounts WHERE localAccountId = :accountId")
@@ -74,7 +75,7 @@ interface PublicProfileDao {
     @Query("SELECT * FROM public_profiles WHERE username IN (:usernames)")
     suspend fun getProfiles(usernames: List<String>): List<PublicProfileEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(profile: PublicProfileEntity)
 }
 
@@ -156,7 +157,7 @@ interface PublicationDao {
     @Query("SELECT * FROM publications WHERE publicationId = :publicationId LIMIT 1")
     suspend fun getById(publicationId: String): PublicationEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(publication: PublicationEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -304,7 +305,7 @@ interface SearchHistoryDao {
     @Query("SELECT * FROM search_history WHERE ownerAccountId = :accountId ORDER BY lastUsedAt DESC LIMIT 15")
     fun observeRecentSearches(accountId: String): Flow<List<SearchHistoryEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entry: SearchHistoryEntity)
 
     @Query("DELETE FROM search_history WHERE ownerAccountId = :accountId AND query = :query")

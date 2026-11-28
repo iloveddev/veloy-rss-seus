@@ -1,6 +1,8 @@
 package kg.fs.veylo.rss.data.repository
 
+import android.app.Application
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kg.fs.veylo.rss.core.network.UrlValidator
@@ -12,8 +14,12 @@ import kg.fs.veylo.rss.data.remote.mcp.McpSearchClient
 import kg.fs.veylo.rss.data.remote.profile.UserCardClient
 import kg.fs.veylo.rss.data.remote.rss.RssClient
 import kg.fs.veylo.rss.notifications.RssNotificationManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -26,8 +32,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
 class DatabaseAndSyncTest {
 
     private lateinit var context: Context
@@ -35,6 +45,7 @@ class DatabaseAndSyncTest {
     private lateinit var server: MockWebServer
     private lateinit var feedRepository: FeedRepository
     private lateinit var settingsDataStore: SettingsDataStore
+    private lateinit var dataStoreScope: CoroutineScope
 
     @Before
     fun setUp() {
@@ -45,7 +56,12 @@ class DatabaseAndSyncTest {
         server = MockWebServer()
         server.start()
 
-        settingsDataStore = SettingsDataStore(context)
+        dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val isolatedStore = PreferenceDataStoreFactory.create(
+            scope = dataStoreScope,
+            produceFile = { File(context.filesDir, "datastore/test_${UUID.randomUUID()}.preferences_pb") }
+        )
+        settingsDataStore = SettingsDataStore(context, isolatedStore)
         val okHttp = OkHttpClient()
         val profileRepo = ProfileRepository(
             mcpSearchClient = McpSearchClient(okHttp, server.url("/api/mcp-public").toString()),
@@ -67,6 +83,7 @@ class DatabaseAndSyncTest {
 
     @After
     fun tearDown() {
+        dataStoreScope.cancel()
         database.close()
         server.shutdown()
     }
@@ -84,7 +101,7 @@ class DatabaseAndSyncTest {
     }
 
     @Test
-    fun `initial sync imports baseline without notifications and subsequent sync detects new posts without duplicates`() = runTest {
+    fun `initial sync imports baseline without notifications and subsequent sync detects new posts without duplicates`() = runBlocking {
         database.accountDao().upsert(
             AccountEntity("guest", null, null, "Guest", null, null, null, null, null, null, null, true)
         )
