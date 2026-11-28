@@ -46,7 +46,7 @@ jobs:
       - name: Report debug signing certificate SHA-256 fingerprint
         run: |
           if [ -f "$HOME/.android/debug.keystore" ]; then
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA256:"
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA256:" || true
           else
             echo "Debug keystore not found at default path."
           fi
@@ -69,20 +69,26 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build Signed Release APK (when release keystore secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        id: release_build
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release-keystore.jks
-          export ANDROID_KEYSTORE_PATH="/tmp/release-keystore.jks"
-          ./gradlew assembleRelease --stacktrace
-          rm -f /tmp/release-keystore.jks
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release-keystore.jks
+            export ANDROID_KEYSTORE_PATH="/tmp/release-keystore.jks"
+            ./gradlew assembleRelease --stacktrace
+            rm -f /tmp/release-keystore.jks
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release keystore secret configured; skipping release APK."
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload Signed Release APK (if built)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: steps.release_build.outputs.built == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: rss-ide-release-apk
