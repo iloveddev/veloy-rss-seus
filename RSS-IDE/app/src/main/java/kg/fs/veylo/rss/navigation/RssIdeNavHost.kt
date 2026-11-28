@@ -1,0 +1,499 @@
+package kg.fs.veylo.rss.navigation
+
+import android.net.Uri
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import kg.fs.veylo.rss.R
+import kg.fs.veylo.rss.auth.AuthProgressState
+import kg.fs.veylo.rss.core.network.NetworkConfig
+import kg.fs.veylo.rss.core.utils.AppError
+import kg.fs.veylo.rss.core.utils.AppResult
+import kg.fs.veylo.rss.core.utils.BrowserHelper
+import kg.fs.veylo.rss.core.utils.ShareHelper
+import kg.fs.veylo.rss.ui.MainViewModel
+import kg.fs.veylo.rss.ui.components.common.ManualSubscriptionDialog
+import kg.fs.veylo.rss.ui.components.common.NotificationPermissionRationaleDialog
+import kg.fs.veylo.rss.ui.components.common.localizedErrorMessage
+import kg.fs.veylo.rss.ui.components.navigation.FloatingGlassBottomNav
+import kg.fs.veylo.rss.ui.components.navigation.PrimaryDestination
+import kg.fs.veylo.rss.ui.components.navigation.rememberBottomNavScrollState
+import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsScreen
+import kg.fs.veylo.rss.ui.screens.explore.ExploreScreen
+import kg.fs.veylo.rss.ui.screens.feed.FeedScreen
+import kg.fs.veylo.rss.ui.screens.following.FollowingScreen
+import kg.fs.veylo.rss.ui.screens.notifications.NotificationsScreen
+import kg.fs.veylo.rss.ui.screens.onboarding.OnboardingScreen
+import kg.fs.veylo.rss.ui.screens.profile.OwnProfileScreen
+import kg.fs.veylo.rss.ui.screens.profile.PublicProfileScreen
+import kg.fs.veylo.rss.ui.screens.publication.PublicationDetailScreen
+import kg.fs.veylo.rss.ui.screens.settings.SettingsScreen
+
+@Composable
+fun RssIdeRoot(
+    viewModel: MainViewModel,
+    pendingPublicationId: String?,
+    pendingOpenNotifications: Boolean,
+    onConsumeDeepLink: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    navController: NavHostController = rememberNavController()
+) {
+    val context = LocalContext.current
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val currentAccount by viewModel.currentAccount.collectAsStateWithLifecycle()
+    val authProgress by viewModel.authProgress.collectAsStateWithLifecycle()
+    val feedPublications by viewModel.feedPublications.collectAsStateWithLifecycle()
+    val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val unreadNotifCount by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
+    val activeSubCount by viewModel.activeSubscriptionCount.collectAsStateWithLifecycle()
+    val totalCachedCount by viewModel.totalCachedCount.collectAsStateWithLifecycle()
+    val unreadPubCount by viewModel.unreadPublicationCount.collectAsStateWithLifecycle()
+    val ownEnrichedProfile by viewModel.ownEnrichedProfile.collectAsStateWithLifecycle()
+    val isRefreshingFeed by viewModel.isRefreshingFeed.collectAsStateWithLifecycle()
+    val isRefreshingProfile by viewModel.isRefreshingProfile.collectAsStateWithLifecycle()
+    val feedSyncError by viewModel.feedSyncError.collectAsStateWithLifecycle()
+    val showManualSubDialog by viewModel.showManualSubDialog.collectAsStateWithLifecycle()
+    val isAddingManualSub by viewModel.isAddingManualSub.collectAsStateWithLifecycle()
+    val manualSubError by viewModel.manualSubError.collectAsStateWithLifecycle()
+    val showNotifRationale by viewModel.showNotificationRationale.collectAsStateWithLifecycle()
+    val exploreState by viewModel.exploreController.uiState.collectAsStateWithLifecycle()
+    val diagnosticsSnapshot by viewModel.diagnosticsSnapshot.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val bottomNavScrollState = rememberBottomNavScrollState()
+
+    // Preserved scroll states across primary destinations
+    val feedListState = rememberLazyListState()
+    val exploreListState = rememberLazyListState()
+    val followingListState = rememberLazyListState()
+
+    val allowNetworkImages = viewModel.allowNetworkImages()
+
+    LaunchedEffect(Unit) {
+        viewModel.snackbarEvents.collect { msg ->
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    LaunchedEffect(settings.onboardingCompleted, pendingPublicationId, pendingOpenNotifications) {
+        if (settings.onboardingCompleted) {
+            if (!pendingPublicationId.isNullOrBlank()) {
+                navController.navigate(AppRoutes.publicationDetail(pendingPublicationId))
+                onConsumeDeepLink()
+            } else if (pendingOpenNotifications) {
+                navController.navigate(AppRoutes.NOTIFICATIONS)
+                onConsumeDeepLink()
+            }
+        }
+    }
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val primaryDestination = PrimaryDestination.entries.firstOrNull { it.route == currentRoute }
+    val showBottomBar = settings.onboardingCompleted && primaryDestination != null
+
+    LaunchedEffect(currentRoute) {
+        if (primaryDestination != null) {
+            bottomNavScrollState.show()
+        }
+    }
+
+    val startDestination = if (settings.onboardingCompleted) AppRoutes.FEED else AppRoutes.ONBOARDING
+
+    val navigateToPrimary: (PrimaryDestination) -> Unit = { dest ->
+        bottomNavScrollState.show()
+        navController.navigate(dest.route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = if (showBottomBar) 86.dp else 12.dp)
+            )
+        }
+    ) { _ ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(bottomNavScrollState.nestedScrollConnection)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                enterTransition = { fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) },
+                exitTransition = { fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) }
+            ) {
+                composable(AppRoutes.ONBOARDING) {
+                    val authError = (authProgress as? AuthProgressState.Error)?.let {
+                        localizedErrorMessage(it.error)
+                    }
+                    OnboardingScreen(
+                        isAuthInProgress = authProgress is AuthProgressState.Authorizing,
+                        authErrorMessage = authError,
+                        onContinueWithSeus = { viewModel.startOAuth(context) },
+                        onContinueAsGuest = {
+                            viewModel.continueAsGuest()
+                            navController.navigate(AppRoutes.FEED) {
+                                popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
+                            }
+                        },
+                        onOpenPrivacy = { BrowserHelper.openUrl(context, NetworkConfig.PRIVACY_POLICY_URL) },
+                        onOpenTerms = { BrowserHelper.openUrl(context, NetworkConfig.TERMS_OF_SERVICE_URL) }
+                    )
+                }
+
+                composable(AppRoutes.FEED) {
+                    FeedScreen(
+                        publications = feedPublications,
+                        currentAccount = currentAccount,
+                        unreadNotificationsCount = unreadNotifCount,
+                        isRefreshing = isRefreshingFeed,
+                        isInitialLoading = false,
+                        isOnline = isOnline,
+                        allowNetworkImages = allowNetworkImages,
+                        syncErrorMessage = feedSyncError?.let { localizedErrorMessage(it) },
+                        listState = feedListState,
+                        onRefresh = { viewModel.refreshFeed() },
+                        onOpenNotifications = { navController.navigate(AppRoutes.NOTIFICATIONS) },
+                        onOpenProfileTab = { navigateToPrimary(PrimaryDestination.PROFILE) },
+                        onOpenExploreTab = { navigateToPrimary(PrimaryDestination.EXPLORE) },
+                        onOpenManualSubscribe = { viewModel.openManualSubscribeDialog() },
+                        onOpenAuthorProfile = { uname ->
+                            navController.navigate(AppRoutes.publicProfile(uname))
+                        },
+                        onOpenPublicationDetail = { pubId ->
+                            navController.navigate(AppRoutes.publicationDetail(pubId))
+                        },
+                        onOpenOriginalUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        onSharePublication = { pub ->
+                            ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title)
+                        }
+                    )
+                }
+
+                composable(AppRoutes.EXPLORE) {
+                    val subscribedSuccess = stringResource(R.string.manual_sub_success, "%s")
+                    ExploreScreen(
+                        state = exploreState,
+                        isOnline = isOnline,
+                        allowNetworkImages = allowNetworkImages,
+                        listState = exploreListState,
+                        onQueryChange = { viewModel.exploreController.onQueryChanged(it) },
+                        onSubmitSearch = { viewModel.exploreController.submitSearchNow(it) },
+                        onClearQuery = { viewModel.exploreController.clearQuery() },
+                        onDeleteHistoryItem = { viewModel.exploreController.deleteHistoryQuery(it) },
+                        onClearAllHistory = { viewModel.exploreController.clearAllHistory() },
+                        onOpenManualSubscribe = { viewModel.openManualSubscribeDialog() },
+                        onOpenPublicProfile = { uname ->
+                            navController.navigate(AppRoutes.publicProfile(uname))
+                        },
+                        onFollowUser = { uname, isGhost ->
+                            viewModel.exploreController.followUser(uname, isGhost) {
+                                viewModel.maybeRequestNotificationPermissionContextually()
+                                viewModel.emitSnackbar(subscribedSuccess.replace("%s", uname))
+                            }
+                        },
+                        onOpenFollowingTab = { navigateToPrimary(PrimaryDestination.FOLLOWING) }
+                    )
+                }
+
+                composable(AppRoutes.FOLLOWING) {
+                    val copiedText = stringResource(R.string.copied_to_clipboard)
+                    FollowingScreen(
+                        subscriptions = subscriptions,
+                        isOnline = isOnline,
+                        allowNetworkImages = allowNetworkImages,
+                        listState = followingListState,
+                        onAddManual = { viewModel.openManualSubscribeDialog() },
+                        onExploreUsers = { navigateToPrimary(PrimaryDestination.EXPLORE) },
+                        onOpenPublicProfile = { uname ->
+                            navController.navigate(AppRoutes.publicProfile(uname))
+                        },
+                        onOpenOriginalProfile = { url -> BrowserHelper.openUrl(context, url) },
+                        onToggleNotifications = { subId, enabled ->
+                            viewModel.toggleSubscriptionNotifications(subId, enabled)
+                        },
+                        onRefreshSubscription = { subId ->
+                            viewModel.refreshSingleSubscription(subId)
+                        },
+                        onCopyRssUrl = { url ->
+                            ShareHelper.copyToClipboard(context, "RSS URL", url)
+                            viewModel.emitSnackbar(copiedText)
+                        },
+                        onUnfollow = { subId, retain ->
+                            viewModel.unfollow(subId, retain)
+                        }
+                    )
+                }
+
+                composable(AppRoutes.PROFILE) {
+                    OwnProfileScreen(
+                        account = currentAccount,
+                        enrichedCard = ownEnrichedProfile,
+                        localSubscriptionsCount = activeSubCount,
+                        cachedPublicationsCount = totalCachedCount,
+                        unreadCount = unreadPubCount,
+                        isRefreshing = isRefreshingProfile,
+                        isOnline = isOnline,
+                        allowNetworkImages = allowNetworkImages,
+                        onRefreshProfile = { viewModel.refreshOwnProfile() },
+                        onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
+                        onSignIn = { viewModel.startOAuth(context) },
+                        onSignOut = { wipe -> viewModel.signOut(wipe) },
+                        onOpenUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        onShareProfile = { url -> ShareHelper.shareUrl(context, url) }
+                    )
+                }
+
+                composable(
+                    route = AppRoutes.PUBLIC_PROFILE_PATTERN,
+                    arguments = listOf(navArgument(AppRoutes.ARG_USERNAME) { type = NavType.StringType })
+                ) { entry ->
+                    val username = Uri.decode(entry.arguments?.getString(AppRoutes.ARG_USERNAME).orEmpty())
+                    val profile by viewModel.observePublicProfile(username).collectAsStateWithLifecycle(initialValue = null)
+                    val cachedPosts by viewModel.observeUserCachedPublications(username)
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
+                    val sub = subscriptions.firstOrNull { it.username.equals(username, ignoreCase = true) }
+
+                    var isLoading by remember(username) { mutableStateOf(false) }
+                    var isSubscribing by remember(username) { mutableStateOf(false) }
+                    var profileError by remember(username) { mutableStateOf<AppError?>(null) }
+
+                    LaunchedEffect(username) {
+                        isLoading = true
+                        viewModel.refreshPublicProfile(username, force = false) { err ->
+                            profileError = err
+                            isLoading = false
+                        }
+                    }
+
+                    PublicProfileScreen(
+                        username = username,
+                        profile = profile,
+                        subscription = sub,
+                        cachedPublications = cachedPosts,
+                        isLoading = isLoading,
+                        isSubscribing = isSubscribing,
+                        errorMessage = profileError?.let { localizedErrorMessage(it) },
+                        isOnline = isOnline,
+                        allowNetworkImages = allowNetworkImages,
+                        onBack = { navController.popBackStack() },
+                        onRefresh = {
+                            isLoading = true
+                            profileError = null
+                            viewModel.refreshPublicProfile(username, force = true) { err ->
+                                profileError = err
+                                isLoading = false
+                            }
+                        },
+                        onFollow = {
+                            isSubscribing = true
+                            profileError = null
+                            viewModel.followUsername(username) { res ->
+                                isSubscribing = false
+                                if (res is AppResult.Failure) {
+                                    profileError = res.error
+                                }
+                            }
+                        },
+                        onUnfollow = { subId, retain -> viewModel.unfollow(subId, retain) },
+                        onToggleNotifications = { subId, enabled ->
+                            viewModel.toggleSubscriptionNotifications(subId, enabled)
+                        },
+                        onOpenUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        onShareProfile = { url -> ShareHelper.shareUrl(context, url) },
+                        onOpenPublicationDetail = { pubId ->
+                            navController.navigate(AppRoutes.publicationDetail(pubId))
+                        },
+                        onSharePublication = { pub ->
+                            ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title)
+                        }
+                    )
+                }
+
+                composable(
+                    route = AppRoutes.PUBLICATION_DETAIL_PATTERN,
+                    arguments = listOf(navArgument(AppRoutes.ARG_PUBLICATION_ID) { type = NavType.StringType })
+                ) { entry ->
+                    val pubId = Uri.decode(entry.arguments?.getString(AppRoutes.ARG_PUBLICATION_ID).orEmpty())
+                    val publication by viewModel.observePublicationDetail(pubId)
+                        .collectAsStateWithLifecycle(initialValue = null)
+
+                    PublicationDetailScreen(
+                        publication = publication,
+                        allowNetworkImages = allowNetworkImages,
+                        onBack = { navController.popBackStack() },
+                        onMarkRead = { read -> viewModel.setPublicationRead(pubId, read) },
+                        onOpenAuthor = { uname -> navController.navigate(AppRoutes.publicProfile(uname)) },
+                        onOpenOriginalUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        onShare = { pub -> ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title) }
+                    )
+                }
+
+                composable(AppRoutes.NOTIFICATIONS) {
+                    NotificationsScreen(
+                        notifications = notifications,
+                        allowNetworkImages = allowNetworkImages,
+                        onBack = { navController.popBackStack() },
+                        onOpenPublication = { item ->
+                            viewModel.markNotificationRead(item.notificationId)
+                            navController.navigate(AppRoutes.publicationDetail(item.publicationId))
+                        },
+                        onMarkAllRead = { viewModel.markAllNotificationsRead() },
+                        onClearHistory = { viewModel.clearNotificationHistory() }
+                    )
+                }
+
+                composable(AppRoutes.SETTINGS) {
+                    val syncTriggeredText = stringResource(R.string.feed_sync_complete)
+                    SettingsScreen(
+                        settings = settings,
+                        account = currentAccount,
+                        onBack = { navController.popBackStack() },
+                        onThemeModeChange = viewModel::setThemeMode,
+                        onDynamicColorsChange = viewModel::setDynamicColors,
+                        onGlassEnabledChange = viewModel::setGlassEnabled,
+                        onGlassIntensityChange = viewModel::setGlassIntensity,
+                        onReducedAnimationsChange = viewModel::setReducedAnimations,
+                        onPerformanceModeChange = viewModel::setPerformanceMode,
+                        onTextSizeChange = viewModel::setTextSizePreset,
+                        onProfileEffectsChange = viewModel::setProfileEffectsEnabled,
+                        onSyncIntervalChange = viewModel::setSyncInterval,
+                        onRefreshAll = {
+                            viewModel.refreshFeed()
+                            viewModel.emitSnackbar(syncTriggeredText)
+                        },
+                        onCacheRetentionChange = viewModel::setCacheRetention,
+                        onAutoLoadImagesChange = viewModel::setAutoLoadImages,
+                        onWifiOnlyMediaChange = viewModel::setWifiOnlyMedia,
+                        onClearPostsCache = { viewModel.clearCachedPublications() },
+                        onClearImageCache = { viewModel.clearImageCache() },
+                        onGlobalNotificationsChange = viewModel::setGlobalNotifications,
+                        onNotifPreviewsChange = viewModel::setNotificationPreviews,
+                        onNotifGroupingChange = viewModel::setNotificationGrouping,
+                        onManagePerSubNotifications = {
+                            navController.popBackStack()
+                            navigateToPrimary(PrimaryDestination.FOLLOWING)
+                        },
+                        onOpenSystemNotificationSettings = {
+                            BrowserHelper.openAppNotificationSettings(context)
+                        },
+                        onSignIn = { viewModel.startOAuth(context) },
+                        onRefreshProfile = { viewModel.refreshOwnProfile() },
+                        onSignOut = { wipe -> viewModel.signOut(wipe) },
+                        onImportGuestSubscriptions = { viewModel.confirmGuestImport() },
+                        onOpenDiagnostics = { navController.navigate(AppRoutes.DIAGNOSTICS) },
+                        onOpenUrl = { url -> BrowserHelper.openUrl(context, url) }
+                    )
+                }
+
+                composable(AppRoutes.DIAGNOSTICS) {
+                    DiagnosticsScreen(
+                        snapshot = diagnosticsSnapshot,
+                        onBack = { navController.popBackStack() },
+                        onRunApiChecks = { viewModel.runDiagnosticsApiChecks() }
+                    )
+                }
+            }
+
+            if (showBottomBar && primaryDestination != null) {
+                FloatingGlassBottomNav(
+                    selectedDestination = primaryDestination,
+                    visible = bottomNavScrollState.isVisible,
+                    onSelect = navigateToPrimary,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
+        }
+    }
+
+    if (showManualSubDialog) {
+        val successFormat = stringResource(R.string.manual_sub_success, "%1\$s")
+        ManualSubscriptionDialog(
+            isLoading = isAddingManualSub,
+            errorMessage = manualSubError?.let { localizedErrorMessage(it) },
+            onDismiss = { viewModel.closeManualSubscribeDialog() },
+            onSubmit = { raw ->
+                viewModel.submitManualSubscription(raw) { username ->
+                    successFormat.replace("%1\$s", username)
+                }
+            }
+        )
+    }
+
+    if (showNotifRationale) {
+        NotificationPermissionRationaleDialog(
+            onAllow = {
+                viewModel.dismissNotificationRationale()
+                onRequestNotificationPermission()
+            },
+            onDismiss = { viewModel.dismissNotificationRationale() }
+        )
+    }
+
+    val importPrompt = authProgress as? AuthProgressState.PromptGuestImport
+    if (importPrompt != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissAuthPrompt() },
+            title = { Text(stringResource(R.string.profile_import_guest_title)) },
+            text = {
+                Text(stringResource(R.string.profile_import_guest_body, importPrompt.guestSubscriptionCount))
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.confirmGuestImport() }) {
+                    Text(stringResource(R.string.profile_import_guest_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissAuthPrompt() }) {
+                    Text(stringResource(R.string.profile_import_guest_skip))
+                }
+            }
+        )
+    }
+}

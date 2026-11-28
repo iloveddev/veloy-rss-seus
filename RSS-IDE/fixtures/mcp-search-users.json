@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"users\": [\n    {\n      \"username\": \"ilove\",\n      \"displayName\": \"Ilov\",\n      \"ghost\": false\n    }\n  ]\n}"
+      }
+    ]
+  }
+}

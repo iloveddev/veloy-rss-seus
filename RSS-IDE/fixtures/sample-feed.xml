@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+xmlns:content="http://purl.org/rss/1.0/modules/content/"
+xmlns:dc="http://purl.org/dc/elements/1.1/"
+xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Ilov · SEUS Community</title>
+    <link>https://s.eus/ilove</link>
+    <description>Example channel description</description>
+    <language>en-US</language>
+    <lastBuildDate>Thu, 26 Nov 2026 03:39:00 GMT</lastBuildDate>
+    <image>
+      <url>https://media.s.eus/0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/xrx6LOrMVyeV.webp</url>
+      <title>Ilov · SEUS Community</title>
+      <link>https://s.eus/ilove</link>
+    </image>
+    <atom:link href="https://s.eus/ilove/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title><![CDATA[Example publication]]></title>
+      <link>https://s.eus/post/2796710800365583952</link>
+      <guid isPermaLink="false">https://s.eus/post/2796710800365583952</guid>
+      <pubDate>Thu, 26 Nov 2026 03:39:00 GMT</pubDate>
+      <description><![CDATA[Publication summary]]></description>
+      <content:encoded><![CDATA[
+        <p>Complete publication content.</p>
+        <blockquote>Example quotation.</blockquote>
+        <div class="link-card" data-link-url="https://idream.lat">
+          <a href="/external?url=https%3A%2F%2Fidream.lat"
+             data-external-href="https://idream.lat">
+            <span class="link-card-title">Domain</span>
+            <span class="link-card-host">idream.lat</span>
+          </a>
+        </div>
+      ]]></content:encoded>
+      <author>Ilov</author>
+      <category>工单求助</category>
+      <category>Example category</category>
+    </item>
+  </channel>
+</rss>

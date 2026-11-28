@@ -1,0 +1,54 @@
+{
+  "growth": {
+    "id": "newcomer",
+    "level": 1,
+    "name": "Qi Refining",
+    "badge": {
+      "svgUrl": "https://s.eus/badges/reputation/v2/lv01-newcomer.svg",
+      "pngUrl": "https://s.eus/badges/reputation/v2/lv01-newcomer.png",
+      "motif": "Lingzhi"
+    }
+  },
+  "username": "ilove",
+  "displayName": "Ilov",
+  "avatarPath": "0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/xrx6LOrMVyeV.webp",
+  "coverPath": "0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/QUfa4e-qljBF.webp",
+  "accountType": "standard",
+  "staff": false,
+  "namePerk": {
+    "slug": "red-name",
+    "color": "#f40254",
+    "style": "solid"
+  },
+  "avatarEffect": {
+    "slug": "avatar-aurora",
+    "color": "#7c3aed",
+    "style": "marquee"
+  },
+  "bio": "",
+  "github": null,
+  "website": null,
+  "createdAt": "2026-11-01T02:38:44.045Z",
+  "lastLoginAt": "2026-11-01T02:39:44.192Z",
+  "badges": [
+    {
+      "name": "Pathfinder",
+      "text": "Guide",
+      "icon": "medal",
+      "style": "official"
+    }
+  ],
+  "managedBoards": [],
+  "managedTopics": [],
+  "managedTopicsTotal": 0,
+  "stats": {
+    "posts": 3,
+    "followers": 2,
+    "following": 1,
+    "likesReceived": 1,
+    "followersMasked": false
+  },
+  "isSelf": false,
+  "following": false,
+  "viewerSignedIn": false
+}

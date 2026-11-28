@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="rss_ide_secure_auth.xml" />
+        <exclude domain="database" path="rss_ide.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="rss_ide_secure_auth.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RSS IDE</string>
+    <string name="developer_name">IDE Labs</string>
+    <string name="community_name">S.EUS Community</string>
+
+    <!-- Navigation -->
+    <string name="nav_feed">Feed</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_following">Following</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Common -->
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_share">Share</string>
+    <string name="action_open_original">Open on S.EUS</string>
+    <string name="action_open_in_browser">Open in browser</string>
+    <string name="action_copy_url">Copy RSS URL</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_notifications">Notifications</string>
+    <string name="action_follow">Follow</string>
+    <string name="action_following">Following</string>
+    <string name="action_unfollow">Unfollow</string>
+    <string name="action_add_manual">Add manually</string>
+    <string name="offline_banner">Offline mode — showing cached content</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_subtitle">Independent RSS reader for S.EUS Community</string>
+    <string name="onboarding_bullet_public">Reads public S.EUS RSS feeds without modifying your official account.</string>
+    <string name="onboarding_bullet_local">Subscriptions stay local on your device and sync in the background.</string>
+    <string name="onboarding_bullet_readonly">Strictly read-only — no posts, likes, or replies are sent from RSS IDE.</string>
+    <string name="onboarding_bullet_optional">Sign in with S.EUS is optional; guest mode works immediately.</string>
+    <string name="onboarding_continue_seus">Continue with S.EUS</string>
+    <string name="onboarding_continue_guest">Continue as guest</string>
+    <string name="onboarding_privacy">Privacy Policy</string>
+    <string name="onboarding_terms">Terms of Service</string>
+    <string name="onboarding_auth_in_progress">Opening S.EUS authorization…</string>
+
+    <!-- Feed -->
+    <string name="feed_title">RSS IDE</string>
+    <string name="feed_empty_title">Your timeline is empty</string>
+    <string name="feed_empty_body">Follow S.EUS community members locally or add an individual RSS feed to start reading.</string>
+    <string name="feed_explore_users">Explore users</string>
+    <string name="feed_read_more">Read more</string>
+    <string name="feed_read_less">Read less</string>
+    <string name="feed_open_detail">Read full post</string>
+    <string name="feed_mark_read">Mark as read</string>
+    <string name="feed_mark_unread">Mark as unread</string>
+    <string name="feed_unread_badge">Unread</string>
+    <string name="feed_date_approximate">Approximate date</string>
+    <string name="feed_date_unavailable">Date unavailable</string>
+    <string name="feed_restricted_title">Restricted section</string>
+    <string name="feed_restricted_body">Some content in this publication is gated or restricted on S.EUS. Open the original post to view it.</string>
+    <string name="feed_sync_complete">Feed updated</string>
+
+    <!-- Explore -->
+    <string name="explore_title">Explore</string>
+    <string name="explore_search_hint">Search S.EUS members…</string>
+    <string name="explore_clear_search">Clear search</string>
+    <string name="explore_history_title">Recent searches</string>
+    <string name="explore_clear_history">Clear</string>
+    <string name="explore_empty_title">Discover S.EUS creators</string>
+    <string name="explore_empty_body">Search by username or display name, or subscribe directly using an S.EUS handle or RSS URL.</string>
+    <string name="explore_no_results">No community members matched \"%1$s\".</string>
+    <string name="explore_query_too_long">Search queries are limited to 80 characters.</string>
+    <string name="explore_ghost_badge">Federated</string>
+    <string name="explore_ghost_unsupported">Federated accounts may not expose an individual S.EUS RSS feed.</string>
+    <string name="explore_rate_limited">Search rate limit reached. Please wait a moment and retry.</string>
+
+    <!-- Manual Subscription -->
+    <string name="manual_sub_title">Add RSS Subscription</string>
+    <string name="manual_sub_hint">Username, @handle, or https://s.eus/user/feed.xml</string>
+    <string name="manual_sub_helper">Only verified https://s.eus/{username}/feed.xml feeds are supported in v1.</string>
+    <string name="manual_sub_submit">Validate &amp; Subscribe</string>
+    <string name="manual_sub_validating">Validating RSS feed…</string>
+    <string name="manual_sub_success">Subscribed to @%1$s</string>
+    <string name="manual_sub_already_subscribed">You are already subscribed to @%1$s</string>
+
+    <!-- Following -->
+    <string name="following_title">Following</string>
+    <string name="following_empty_title">No local subscriptions yet</string>
+    <string name="following_empty_body">Discover members in Explore or add a username manually. Local subscriptions never alter your official S.EUS following list.</string>
+    <string name="following_posts_count">%1$d cached posts</string>
+    <string name="following_last_sync">Last sync: %1$s</string>
+    <string name="following_never_synced">Not synced yet</string>
+    <string name="following_notifications_on">Notifications on</string>
+    <string name="following_notifications_off">Notifications off</string>
+    <string name="following_status_healthy">Feed active</string>
+    <string name="following_status_unavailable">Feed unavailable</string>
+    <string name="following_status_error">Sync error</string>
+    <string name="following_view_rss">View RSS URL</string>
+    <string name="following_rss_dialog_title">RSS Feed URL</string>
+    <string name="following_unfollow_title">Unfollow @%1$s?</string>
+    <string name="following_unfollow_body">Synchronization and notifications for @%1$s will stop. What would you like to do with cached publications?</string>
+    <string name="following_unfollow_delete">Unfollow &amp; delete cache</string>
+    <string name="following_unfollow_archive">Unfollow &amp; archive cache</string>
+    <string name="following_archived_section">Archived local cache</string>
+    <string name="following_archived_badge">Archived</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_guest_title">Guest Mode</string>
+    <string name="profile_guest_subtitle">Reading locally without an S.EUS session</string>
+    <string name="profile_sign_in_cta">Sign in with S.EUS</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_sign_out_title">Sign out of S.EUS?</string>
+    <string name="profile_sign_out_body">Stored OAuth tokens will be removed from this device. Would you like to keep cached public publications for your next visit?</string>
+    <string name="profile_sign_out_keep">Sign out &amp; keep cache</string>
+    <string name="profile_sign_out_wipe">Sign out &amp; clear cache</string>
+    <string name="profile_official_stats">Official S.EUS Stats</string>
+    <string name="profile_local_stats">Local RSS IDE Stats</string>
+    <string name="profile_stat_posts">Posts</string>
+    <string name="profile_stat_followers">Followers</string>
+    <string name="profile_stat_following">Following</string>
+    <string name="profile_stat_likes">Likes</string>
+    <string name="profile_stat_masked">Hidden</string>
+    <string name="profile_stat_local_subs">Subscriptions</string>
+    <string name="profile_stat_cached_posts">Cached posts</string>
+    <string name="profile_stat_unread_posts">Unread</string>
+    <string name="profile_staff_badge">Staff</string>
+    <string name="profile_level_format">Lv. %1$d · %2$s</string>
+    <string name="profile_joined">Joined %1$s</string>
+    <string name="profile_website">Website</string>
+    <string name="profile_github">GitHub</string>
+    <string name="profile_cached_posts_title">Cached RSS publications</string>
+    <string name="profile_no_cached_posts">No cached RSS publications for @%1$s yet.</string>
+    <string name="profile_managed_boards">Managed boards</string>
+    <string name="profile_managed_topics">Managed topics</string>
+    <string name="profile_import_guest_title">Import guest subscriptions?</string>
+    <string name="profile_import_guest_body">You have %1$d local subscriptions in Guest Mode. Import them into your S.EUS account\'s local RSS IDE profile?</string>
+    <string name="profile_import_guest_confirm">Import</string>
+    <string name="profile_import_guest_skip">Keep separate</string>
+
+    <!-- Publication Detail -->
+    <string name="publication_title">Publication</string>
+    <string name="publication_source_link">View original on S.EUS</string>
+    <string name="publication_categories">Categories</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_empty_title">No notifications yet</string>
+    <string name="notifications_empty_body">When subscribed S.EUS feeds publish new posts during background sync, they will appear here.</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_clear_history">Clear history</string>
+    <string name="notifications_clear_confirm_body">This removes notification history only. Cached publications in your feed remain untouched.</string>
+    <string name="notifications_detected_at">Detected %1$s</string>
+    <string name="notifications_channel_posts_name">New publications</string>
+    <string name="notifications_channel_posts_desc">Alerts when subscribed S.EUS RSS feeds publish new content</string>
+    <string name="notifications_channel_sync_name">Synchronization alerts</string>
+    <string name="notifications_channel_sync_desc">Background synchronization status updates</string>
+    <string name="notifications_new_post_title">New post from @%1$s</string>
+    <string name="notifications_group_summary_title">%1$d new publications on S.EUS</string>
+    <string name="notifications_permission_title">Enable publication alerts</string>
+    <string name="notifications_permission_body">RSS IDE checks your subscribed feeds locally in the background and notifies you when new posts are detected. Android Doze or battery limits may delay background checks.</string>
+    <string name="notifications_permission_allow">Allow notifications</string>
+    <string name="notifications_permission_later">Not now</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_feed">Feed &amp; Sync</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_about">About</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_dynamic_colors">Dynamic colors (Material You)</string>
+    <string name="settings_glass_enabled">Glassmorphism surfaces</string>
+    <string name="settings_glass_intensity">Glass intensity</string>
+    <string name="settings_glass_low">Low</string>
+    <string name="settings_glass_medium">Medium</string>
+    <string name="settings_glass_high">High</string>
+    <string name="settings_reduced_animations">Reduce animations</string>
+    <string name="settings_performance_mode">Performance mode</string>
+    <string name="settings_performance_mode_desc">Reduces blur and avatar effects for smoother scrolling</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_text_small">Compact</string>
+    <string name="settings_text_normal">Default</string>
+    <string name="settings_text_large">Large</string>
+    <string name="settings_profile_effects">Profile personalization effects</string>
+
+    <string name="settings_sync_interval">Synchronization interval</string>
+    <string name="settings_sync_15m">Every 15 minutes</string>
+    <string name="settings_sync_30m">Every 30 minutes</string>
+    <string name="settings_sync_1h">Every hour</string>
+    <string name="settings_sync_3h">Every 3 hours</string>
+    <string name="settings_sync_manual">Manual only</string>
+    <string name="settings_sync_note">Android periodic background work is approximate and subject to battery optimization.</string>
+    <string name="settings_refresh_all">Refresh all subscriptions</string>
+    <string name="settings_cache_retention">Cache retention</string>
+    <string name="settings_cache_7d">7 days</string>
+    <string name="settings_cache_30d">30 days</string>
+    <string name="settings_cache_unlimited">Unlimited</string>
+    <string name="settings_auto_images">Automatic image loading</string>
+    <string name="settings_wifi_only_media">Load media on Wi-Fi only</string>
+    <string name="settings_clear_posts_cache">Clear cached publications</string>
+    <string name="settings_clear_image_cache">Clear image cache</string>
+
+    <string name="settings_global_notifications">Global notifications</string>
+    <string name="settings_notif_previews">Notification content previews</string>
+    <string name="settings_notif_grouping">Group multiple alerts</string>
+    <string name="settings_manage_subs_notif">Manage per-subscription alerts</string>
+    <string name="settings_system_notif">Android notification settings</string>
+
+    <string name="settings_current_account">Current account</string>
+    <string name="settings_refresh_profile">Refresh S.EUS profile</string>
+    <string name="settings_import_guest">Import guest subscriptions</string>
+    <string name="settings_clear_local_data">Clear local account data</string>
+
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_attribution">Independent client for publicly available S.EUS Community content. Not affiliated with S.EUS or Threads.</string>
+    <string name="settings_about_licenses">Open-source licenses</string>
+    <string name="settings_diagnostics">Diagnostics</string>
+
+    <!-- Diagnostics -->
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_security_note">Sensitive OAuth tokens, verifiers, and cookies are never displayed.</string>
+    <string name="diagnostics_app_version">App version</string>
+    <string name="diagnostics_android_version">Android version</string>
+    <string name="diagnostics_db_status">Local database</string>
+    <string name="diagnostics_sub_count">Active subscriptions</string>
+    <string name="diagnostics_post_count">Cached publications</string>
+    <string name="diagnostics_last_sync">Last sync</string>
+    <string name="diagnostics_work_status">WorkManager status</string>
+    <string name="diagnostics_notif_perm">Notification permission</string>
+    <string name="diagnostics_applink_status">App Link (veylo.fs.kg)</string>
+    <string name="diagnostics_last_error">Last non-sensitive error</string>
+    <string name="diagnostics_search_api">Search API (POST /api/mcp-public)</string>
+    <string name="diagnostics_card_api">Profile API (GET /api/users/{u}/card)</string>
+    <string name="diagnostics_run_checks">Run API reachability check</string>
+    <string name="diagnostics_granted">Granted</string>
+    <string name="diagnostics_denied">Denied</string>
+    <string name="diagnostics_none">None</string>
+
+    <!-- Errors -->
+    <string name="error_no_internet">No internet connection. Showing cached data where available.</string>
+    <string name="error_invalid_username">Enter a valid S.EUS username or feed URL (s.eus).</string>
+    <string name="error_user_not_found">User or RSS feed not found (HTTP 404).</string>
+    <string name="error_forbidden">Access restricted by server (HTTP 403).</string>
+    <string name="error_rate_limited">Rate limited by server (HTTP 429). Please retry later.</string>
+    <string name="error_server">S.EUS server error. Existing cached data was preserved.</string>
+    <string name="error_timeout">Request timed out. Check your connection and retry.</string>
+    <string name="error_invalid_rss">The response is not a valid RSS 2.0 feed.</string>
+    <string name="error_oauth_denied">S.EUS authorization was cancelled or denied.</string>
+    <string name="error_oauth_state">Security check failed: invalid or expired OAuth state.</string>
+    <string name="error_oauth_token">Could not complete sign-in with S.EUS.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

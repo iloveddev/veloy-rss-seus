@@ -1,0 +1,3043 @@
+RSS IDE v1 — COMPLETE NATIVE ANDROID APPLICATION DEVELOPMENT SPECIFICATION
+
+01. PRIMARY DIRECTIVE
+
+Act as a senior Android software engineer, Kotlin developer, UI/UX designer, API integration specialist, security engineer and quality assurance engineer.
+
+Your mission is to design, develop, test and deliver a complete native Android application named RSS IDE, developed by IDE Labs, for the S.EUS Community.
+
+This is a real software development task, not a request for a concept, explanation, mockup or demonstration.
+
+Implement the entire application.
+
+THE FINAL PRODUCT MUST BE AN INSTALLABLE ANDROID APK.
+
+Do not create a website, PWA, React application, HTML prototype or WebView wrapper.
+
+If your current execution environment cannot compile native Android applications, generate the complete Android Studio source project and an automated GitHub Actions workflow that produces an installable APK.
+
+Do not change the application platform because of limitations in your current environment.
+
+Do not stop after generating a development plan.
+
+---
+
+02. APPLICATION IDENTITY
+
+- Application name: RSS IDE
+- Internal project name: RSS IDE v1
+- Developer: IDE Labs
+- Version name: 1.0.0
+- Version code: 1
+- Package name: kg.fs.veylo.rss
+- Website: https://veylo.fs.kg
+- Privacy policy: https://terms.veylo.fs.kg/policyp
+- Terms of service: https://terms.veylo.fs.kg/terms/
+- Platform: Native Android
+- Distribution format: APK
+- Minimum Android SDK: API 26
+- Target SDK: Latest stable supported Android SDK
+- Primary languages: Spanish and English
+- Application category: Social / RSS Reader
+- Business model: Free
+- Advertising: None
+- Mandatory external backend: None
+- Gemini API dependency at runtime: None
+
+Verify the privacy policy and terms URLs before release. Do not invent their legal contents.
+
+RSS IDE is an independent third-party client for publicly available S.EUS content.
+
+Do not impersonate S.EUS or Threads.
+
+---
+
+03. APPLICATION PURPOSE
+
+RSS IDE is a specialized RSS client for S.EUS Community.
+
+It must allow users to:
+
+1. Sign in using their existing S.EUS account.
+2. Continue without signing in as a guest.
+3. Discover real S.EUS community members.
+4. View complete public community profiles.
+5. Subscribe locally to individual users.
+6. Retrieve publications from individual RSS feeds.
+7. Combine all subscribed RSS feeds into one unified chronological timeline.
+8. Read complete publicly available publication content.
+9. Receive Android notifications when new publications are detected.
+10. Open original publications on S.EUS.
+11. Share original publication links.
+12. Read cached publications offline.
+13. Manage subscriptions, appearance and notifications.
+
+The application must remain strictly read-only regarding the official S.EUS platform.
+
+Local subscriptions must not modify the user's official S.EUS following list.
+
+---
+
+04. VERIFIED API INTEGRATIONS
+
+The following integrations were manually investigated and tested before this development request.
+
+Do not replace them with fabricated endpoints.
+
+Integration overview
+
+Function| Endpoint| Authentication
+Search users| POST https://s.eus/api/mcp-public| None
+Public user profile| GET https://s.eus/api/users/{username}/card| None
+Individual RSS| GET https://s.eus/{username}/feed.xml| None
+Media CDN| https://media.s.eus/{path}| None for tested public media
+OAuth authorization| https://s.eus/oauth/authorize| User authorization
+OAuth token| https://s.eus/api/oauth/token| Public client + PKCE
+OAuth UserInfo| https://s.eus/api/oauth/userinfo| Bearer token
+OAuth discovery| https://s.eus/.well-known/openid-configuration| None
+OAuth revocation| https://s.eus/api/oauth/revoke| According to OAuth specification
+OAuth JWKS| https://s.eus/.well-known/jwks.json| None
+OpenAPI specification| https://s.eus/api/openapi.json| None
+
+The search endpoint, public profile endpoint, OpenID discovery document and example banner CDN URL returned HTTP 200 during manual testing.
+
+The RSS structure was inspected using a real S.EUS RSS document.
+
+The complete OAuth authorization and token exchange have not yet been tested with the registered application.
+
+---
+
+05. OFFICIAL DOCUMENTATION
+
+Consult the following resources when additional information is required:
+
+- https://s.eus/en/docs/reference/app
+- https://s.eus/en/docs/reference/feed-search
+- https://s.eus/en/docs/reference/account
+- https://s.eus/en/docs/guides/reply-gated-sections
+- https://s.eus/.well-known/openid-configuration
+- https://s.eus/api/openapi.json
+- https://s.eus/docs/api
+- https://s.eus/ilove/feed.xml
+
+The real API responses provided in this specification must be used as integration fixtures.
+
+If documentation and actual responses differ, implement tolerant parsing and document the discrepancy.
+
+Never silently invent unsupported capabilities.
+
+---
+
+06. NATIVE ANDROID TECHNOLOGY STACK
+
+Use:
+
+- Kotlin.
+- Jetpack Compose.
+- Material Design 3.
+- Material You.
+- Material 3 Expressive components where compatible.
+- AndroidX Navigation Compose.
+- AndroidX WorkManager.
+- Room Database.
+- SQLite.
+- Preferences DataStore.
+- Kotlin Coroutines.
+- Kotlin Flow.
+- StateFlow.
+- OkHttp.
+- Retrofit where appropriate.
+- Kotlin Serialization or Moshi.
+- Coil for image loading.
+- AppAuth for Android where compatible.
+- Android Keystore-backed encryption.
+- Android native notifications.
+- Gradle Kotlin DSL.
+- AndroidX Lifecycle.
+- AndroidX SplashScreen.
+- AndroidX Browser.
+- Paging 3 when necessary.
+
+Use compatible stable dependency versions.
+
+Do not add unnecessary libraries.
+
+Use a Compose BOM where appropriate.
+
+Use MVVM and repository-based architecture.
+
+Separate:
+
+- Presentation.
+- Domain logic.
+- Local data.
+- Remote data.
+- Authentication.
+- Background synchronization.
+- Notification management.
+- Security.
+- UI design system.
+
+Use dependency injection through Hilt or a lightweight dependency container.
+
+---
+
+07. VISUAL DESIGN DIRECTION
+
+The application must combine:
+
+Google Material You 3 + Premium Glassmorphism + Threads-inspired social layout.
+
+The result must look like a professionally designed Android application.
+
+Avoid generic template designs.
+
+Avoid excessive gradients, oversized cards, excessive shadows and unnecessary decorative elements.
+
+07.1 Material You 3
+
+Use actual Material 3 Compose components.
+
+Implement:
+
+- Dynamic wallpaper colors.
+- Material color roles.
+- Expressive shapes.
+- Animated selection indicators.
+- Material search bars.
+- Material switches.
+- Material sliders.
+- Material chips.
+- Material dialogs.
+- Material bottom sheets.
+- Material snackbars.
+- Material buttons.
+- Segmented controls.
+- Ripple feedback.
+- Expressive loading indicators.
+- Accessible touch targets.
+- Edge-to-edge rendering.
+
+Use dynamic colors on supported Android versions.
+
+Provide a carefully designed fallback palette for older Android versions.
+
+07.2 Glassmorphism
+
+Glass effects are a major part of the application's identity.
+
+Apply glass effects to:
+
+- Floating bottom navigation.
+- Top application bars.
+- Search bars.
+- Profile overlays.
+- Dialogs.
+- Dropdown menus.
+- Bottom sheets.
+- Settings panels.
+- Floating controls.
+- Notification panels.
+- Selected navigation indicators.
+- Image overlays.
+
+Glass surfaces should contain:
+
+- Real backdrop blur where technically supported.
+- Translucent theme-aware tint.
+- Subtle highlights.
+- Thin translucent borders.
+- Soft shadows.
+- Rounded corners.
+- Smooth animated opacity changes.
+- Layered depth.
+
+Do not simulate glass using only opaque gray backgrounds.
+
+Do not confuse foreground content blur with actual backdrop blur.
+
+Use an efficient compatible rendering implementation.
+
+When genuine backdrop blur is unavailable, use a visually consistent translucent fallback.
+
+Provide three glass intensity options:
+
+- Low.
+- Medium.
+- High.
+
+Also provide an option to disable glass effects completely.
+
+Do not apply expensive blur to every individual feed item.
+
+07.3 Threads-inspired layout
+
+The main timeline should be visually inspired by Threads:
+
+- Clean edge-to-edge publications.
+- Circular avatars.
+- Display names and usernames.
+- Compact timestamps.
+- Natural typography.
+- Full-width publication content.
+- Inline media.
+- Subtle horizontal separators.
+- Minimal visual clutter.
+- Smooth vertical scrolling.
+
+Do not copy proprietary Threads assets, logos or branding.
+
+Do not add non-functional social interaction buttons.
+
+07.4 Themes
+
+Implement:
+
+- System theme.
+- Light theme.
+- Dark theme.
+- AMOLED theme.
+
+Dark mode should use matte dark backgrounds with translucent glass surfaces.
+
+AMOLED mode should use predominantly true black backgrounds while preserving readable contrast.
+
+Support dynamic colors independently of theme selection.
+
+07.5 Typography
+
+Use Roboto or the native Android system font.
+
+Use a consistent Material 3 typography hierarchy.
+
+Support Unicode, including:
+
+- Spanish.
+- English.
+- Chinese.
+- Japanese.
+- Korean.
+- Cyrillic.
+- Arabic.
+- Emoji.
+
+Support Android font scaling.
+
+Do not truncate important content unnecessarily.
+
+07.6 Icons
+
+Use Material Symbols Rounded or compatible native Material vector icons.
+
+Maintain consistent stroke weight, dimensions and visual alignment.
+
+Use icons for:
+
+- Home.
+- Search.
+- RSS.
+- Profile.
+- Notifications.
+- Settings.
+- Refresh.
+- Share.
+- External links.
+- Bookmarks if implemented.
+- Error states.
+- Offline status.
+
+07.7 Animations
+
+Implement smooth and purposeful animations:
+
+- Spring-based navigation transitions.
+- Animated selected tab indicator.
+- Shared element transitions where stable.
+- Animated search expansion.
+- Skeleton loading states.
+- Image crossfades.
+- Animated follow buttons.
+- Expandable publication content.
+- Pull-to-refresh.
+- Animated bottom sheets.
+- Glass opacity transitions.
+- Profile banner transitions.
+- Subtle haptic feedback.
+
+Respect system animation settings and accessibility preferences.
+
+Avoid animation-induced layout instability.
+
+---
+
+08. APPLICATION NAVIGATION
+
+The application must have four primary destinations:
+
+1. Feed.
+2. Explore.
+3. Following.
+4. Profile.
+
+Secondary destinations:
+
+- Notifications.
+- Settings.
+- Public user profile.
+- Publication detail.
+- About.
+- Diagnostics.
+
+Floating bottom navigation
+
+Create a custom reusable Material 3 glass navigation component.
+
+Requirements:
+
+- Floating pill-shaped container.
+- Translucent background.
+- Backdrop blur where supported.
+- Rounded edges.
+- Animated selected destination.
+- Material You accent colors.
+- Proper Android navigation insets.
+- Optional destination labels.
+- Smooth hide-on-scroll behavior.
+- Smooth show-on-reverse-scroll behavior.
+
+When scrolling down, hide the bottom navigation.
+
+When scrolling up, restore it.
+
+The navigation must not flicker or react excessively to small scroll movements.
+
+It must behave consistently across primary screens.
+
+Preserve screen state and scroll position when switching destinations.
+
+Ensure the final item in a scrolling list is not obscured by navigation.
+
+---
+
+09. SPLASH SCREEN AND BRANDING
+
+Create an original RSS IDE logo.
+
+Design direction:
+
+- Minimalist RSS geometry.
+- Rounded Material You-inspired shapes.
+- Premium appearance.
+- Subtle glass-inspired depth.
+- Clear recognition at small sizes.
+
+Generate:
+
+- Adaptive Android launcher icon.
+- Foreground vector layer.
+- Background layer.
+- Monochrome themed icon.
+- Android notification icon.
+- Android splash screen.
+
+The splash screen must follow Android native splash screen requirements.
+
+Do not introduce unnecessary artificial loading delays.
+
+---
+
+10. ONBOARDING
+
+Create a polished onboarding experience.
+
+Include:
+
+- RSS IDE logo.
+- Application name.
+- IDE Labs branding.
+- Short description of the application.
+- Animated glass-inspired background.
+- Continue with S.EUS button.
+- Continue as guest button.
+- Privacy policy link.
+- Terms of service link.
+
+Explain that:
+
+- RSS IDE reads public S.EUS publications.
+- Following is local to RSS IDE.
+- The application does not publish or modify S.EUS content.
+- Authentication is optional for reading public feeds.
+
+Do not require a separate RSS IDE account.
+
+Do not require an email address for guest mode.
+
+Do not request notification permission immediately on launch without context.
+
+---
+
+11. VERIFIED OAUTH CONFIGURATION
+
+The S.EUS OAuth application has already been registered.
+
+Use this configuration:
+
+{
+  "client_id": "nsc_sDCsJI-8twHSiW1gIJfvdRJH",
+  "client_type": "public",
+  "issuer": "https://s.eus",
+  "redirect_uri": "https://veylo.fs.kg/oauth/callback",
+  "authorization_endpoint": "https://s.eus/oauth/authorize",
+  "token_endpoint": "https://s.eus/api/oauth/token",
+  "userinfo_endpoint": "https://s.eus/api/oauth/userinfo",
+  "jwks_uri": "https://s.eus/.well-known/jwks.json",
+  "revocation_endpoint": "https://s.eus/api/oauth/revoke",
+  "discovery_endpoint": "https://s.eus/.well-known/openid-configuration",
+  "device_authorization_endpoint": "https://s.eus/api/oauth/device/authorize",
+  "response_type": "code",
+  "response_mode": "query",
+  "grant_type": "authorization_code",
+  "code_challenge_method": "S256",
+  "token_endpoint_auth_method": "none"
+}
+
+The discovery document confirmed:
+
+- Authorization Code grant.
+- Refresh Token grant.
+- Device Authorization grant.
+- Public client authentication using none.
+- PKCE S256.
+- OpenID Connect.
+- RS256 ID token signing.
+- Token revocation.
+- Authorization response issuer parameter support.
+
+The registered application's individual grant permissions must still be verified during integration testing.
+
+11.1 Supported scopes
+
+The provider advertises:
+
+openid
+profile
+email
+posts:read
+posts:write
+media:read
+media:write
+comments:read
+feed:read
+profile:read
+domains:read
+domains:write
+dns:read
+dns:write
+ssl:read
+ssl:write
+hosting:read
+hosting:write
+
+For RSS IDE v1, request only:
+
+openid profile
+
+Use profile:read only if a documented and necessary feature requires it.
+
+The public User Card endpoint already provides banner and additional profile information without authentication.
+
+Do not request email unnecessarily.
+
+Do not request write scopes.
+
+Do not request domain, DNS, SSL or hosting permissions.
+
+11.2 Authorization flow
+
+Implement OAuth Authorization Code with PKCE.
+
+Generate:
+
+- Cryptographically secure code verifier.
+- S256 code challenge.
+- Random state.
+- OpenID Connect nonce where applicable.
+
+Construct the authorization request with:
+
+- client_id
+- redirect_uri
+- response_type=code
+- scope
+- state
+- code_challenge
+- code_challenge_method=S256
+- nonce where applicable
+
+Open authorization using Android Custom Tabs or the system browser.
+
+Do not use an embedded WebView to collect credentials.
+
+Never ask for the user's S.EUS password inside RSS IDE.
+
+11.3 Callback validation
+
+When receiving the OAuth callback:
+
+- Validate the exact HTTPS host.
+- Validate the callback path.
+- Validate state.
+- Validate issuer when supplied.
+- Handle OAuth error responses.
+- Reject callbacks without a matching pending authorization transaction.
+- Reject replayed or expired authorization transactions.
+- Exchange the authorization code only once.
+- Use the original PKCE verifier.
+
+Persist pending authentication state securely when necessary to survive Android process recreation.
+
+11.4 Token exchange
+
+Use the verified token endpoint.
+
+Send the appropriate application/x-www-form-urlencoded request containing:
+
+- grant_type=authorization_code
+- client_id
+- code
+- redirect_uri
+- code_verifier
+
+Do not send a client secret for the public client.
+
+Handle token endpoint errors correctly.
+
+Do not assume every successful response includes a refresh token.
+
+11.5 Token security
+
+Store tokens using Android Keystore-backed encryption.
+
+Never store OAuth tokens in:
+
+- Plain SharedPreferences.
+- Plain Room database columns.
+- Logcat.
+- Analytics.
+- Crash reports.
+- Public files.
+- Clipboard.
+- URL query parameters.
+
+Exclude sensitive authentication storage from Android backups.
+
+Do not expose tokens in diagnostics.
+
+11.6 Token validation
+
+Validate OpenID Connect ID tokens according to the specification.
+
+Validate:
+
+- Signature using JWKS.
+- RS256 algorithm.
+- Issuer.
+- Audience.
+- Expiration.
+- Nonce where applicable.
+- Subject identifier.
+- Other required claims.
+
+Use a suitable standards-compliant library.
+
+Do not implement insecure custom JWT validation.
+
+11.7 Session renewal
+
+If a refresh token is issued:
+
+- Refresh expired access tokens securely.
+- Prevent simultaneous duplicate refresh operations.
+- Handle refresh token rotation.
+- Replace old refresh tokens when required.
+- Handle revoked or invalid refresh tokens.
+
+If renewal is unavailable, request authentication again.
+
+11.8 Logout
+
+Implement:
+
+- Local session termination.
+- Secure deletion of stored tokens.
+- Token revocation when supported.
+- Cancellation of account-specific pending operations.
+- Return to guest or onboarding state.
+
+Allow users to decide whether locally cached public data should be retained or removed.
+
+Do not claim to terminate the entire S.EUS browser session unless the provider supports that operation.
+
+---
+
+12. ANDROID APP LINKS
+
+The registered redirect URI is:
+
+https://veylo.fs.kg/oauth/callback
+
+This URI must remain exact.
+
+Configure Android verified App Links.
+
+Use:
+
+- android.intent.action.VIEW
+- android.intent.category.DEFAULT
+- android.intent.category.BROWSABLE
+- android:autoVerify="true"
+- HTTPS scheme
+- Host: veylo.fs.kg
+- Path: /oauth/callback
+
+Configure AppAuth or the chosen OAuth library to receive the verified HTTPS redirect.
+
+Avoid conflicting callback activities.
+
+Generate the Digital Asset Links file:
+
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kg.fs.veylo.rss",
+      "sha256_cert_fingerprints": [
+        "REPLACE_WITH_REAL_SIGNING_CERTIFICATE_SHA256"
+      ]
+    }
+  }
+]
+
+Deployment URL:
+
+https://veylo.fs.kg/.well-known/assetlinks.json
+
+Do not invent the SHA-256 certificate fingerprint.
+
+Provide instructions to extract the real fingerprint from the signing certificate.
+
+Include separate debug and release fingerprints if both builds need verified App Links.
+
+The deployed assetlinks.json must:
+
+- Be publicly accessible.
+- Use HTTPS.
+- Return HTTP 200.
+- Use an appropriate JSON content type.
+- Avoid authentication requirements.
+- Avoid unnecessary redirects.
+
+Generate a separate callback fallback page.
+
+The fallback page must:
+
+- Explain that RSS IDE should handle the authorization callback.
+- Avoid third-party scripts.
+- Avoid analytics.
+- Avoid collecting authorization codes.
+- Avoid storing tokens.
+- Avoid forwarding authorization codes to another service.
+- Avoid displaying sensitive callback parameters.
+
+Document server-side access log considerations for the callback URL.
+
+Do not claim that App Links are operational until the file has been deployed and Android verification has succeeded.
+
+---
+
+13. OPTIONAL DEVICE AUTHORIZATION
+
+The discovery document advertises:
+
+https://s.eus/api/oauth/device/authorize
+
+And:
+
+urn:ietf:params:oauth:grant-type:device_code
+
+Device Authorization may be considered as an alternative authentication method.
+
+However:
+
+- Authorization Code with PKCE remains the primary method.
+- Do not assume the registered public client is permitted to use Device Authorization.
+- Do not implement guessed request parameters.
+- Verify official documentation before enabling it.
+- Respect polling intervals and expiration.
+- Keep the feature disabled if compatibility cannot be established.
+
+This optional feature must not block delivery of the main application.
+
+---
+
+14. VERIFIED OPENID USERINFO CLAIMS
+
+The discovery document advertises:
+
+bio
+email
+email_verified
+locale
+name
+picture
+preferred_username
+profile
+sub
+updated_at
+website
+
+Use UserInfo to establish the authenticated user's identity.
+
+Expected mapping:
+
+Claim| Application field
+sub| Stable authenticated account identifier
+name| Display name
+preferred_username| Username
+picture| Avatar URL
+profile| Official profile URL
+bio| Biography
+website| Website
+locale| Preferred locale
+updated_at| Profile update timestamp
+
+These are advertised claims, not a guarantee that every claim appears in every response.
+
+Do not request email solely because it is supported.
+
+After authentication, enrich the public profile using the verified User Card API.
+
+Use the OAuth subject identifier as the stable local account identity.
+
+Do not use a changeable username as the primary authenticated account identifier.
+
+---
+
+15. VERIFIED PUBLIC USER CARD API
+
+This endpoint was successfully tested without authentication:
+
+GET https://s.eus/api/users/ilove/card
+
+General endpoint:
+
+https://s.eus/api/users/{username}/card
+
+OpenAPI operation ID:
+
+profile.card
+
+The OpenAPI security array is empty.
+
+The real response contains significantly more information than the minimal OpenAPI response schema.
+
+Use tolerant JSON deserialization.
+
+15.1 Real verified response fixture
+
+{
+  "growth": {
+    "id": "newcomer",
+    "level": 1,
+    "name": "Qi Refining",
+    "badge": {
+      "svgUrl": "https://s.eus/badges/reputation/v2/lv01-newcomer.svg",
+      "pngUrl": "https://s.eus/badges/reputation/v2/lv01-newcomer.png",
+      "motif": "Lingzhi"
+    }
+  },
+  "username": "ilove",
+  "displayName": "Ilov",
+  "avatarPath": "0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/xrx6LOrMVyeV.webp",
+  "coverPath": "0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/QUfa4e-qljBF.webp",
+  "accountType": "standard",
+  "staff": false,
+  "namePerk": {
+    "slug": "red-name",
+    "color": "#f40254",
+    "style": "solid"
+  },
+  "avatarEffect": {
+    "slug": "avatar-aurora",
+    "color": "#7c3aed",
+    "style": "marquee"
+  },
+  "bio": "",
+  "github": null,
+  "website": null,
+  "createdAt": "2026-11-01T02:38:44.045Z",
+  "lastLoginAt": "2026-11-01T02:39:44.192Z",
+  "badges": [
+    {
+      "name": "Pathfinder",
+      "text": "Guide",
+      "icon": "medal",
+      "style": "official"
+    }
+  ],
+  "managedBoards": [],
+  "managedTopics": [],
+  "managedTopicsTotal": 0,
+  "stats": {
+    "posts": 3,
+    "followers": 2,
+    "following": 1,
+    "likesReceived": 1,
+    "followersMasked": false
+  },
+  "isSelf": false,
+  "following": false,
+  "viewerSignedIn": false
+}
+
+Use this response as a development and testing fixture.
+
+Do not hardcode this account as the authenticated user.
+
+Do not display fixture data as live production data.
+
+15.2 Profile mapping
+
+Support:
+
+- Username.
+- Display name.
+- Avatar.
+- Cover banner.
+- Biography.
+- Website.
+- GitHub profile.
+- Account type.
+- Staff indicator.
+- Account creation date.
+- Public reputation level.
+- Reputation name.
+- Reputation badge.
+- Additional badges.
+- Name customization.
+- Avatar customization.
+- Public post count.
+- Public follower count.
+- Public following count.
+- Public received likes.
+- Managed boards.
+- Managed topics.
+
+All fields except those required for basic identification should be treated as potentially missing or nullable.
+
+Ignore unknown fields safely.
+
+Do not display lastLoginAt by default.
+
+Do not use it to implement activity monitoring or online-status tracking.
+
+15.3 Official following versus local following
+
+The User Card response contains:
+
+following
+isSelf
+viewerSignedIn
+
+These fields describe the S.EUS request context.
+
+They must not determine RSS IDE subscription state.
+
+RSS IDE must calculate its local following state using its own Room database.
+
+An authenticated RSS IDE user may still receive viewerSignedIn=false from the unauthenticated public User Card endpoint.
+
+This is expected.
+
+Do not treat it as an OAuth failure.
+
+15.4 Privacy-aware statistics
+
+If followersMasked is true:
+
+- Do not display the masked follower count.
+- Do not infer the hidden count.
+- Do not retrieve it through alternative undocumented endpoints.
+- Display an appropriate hidden or unavailable state.
+
+Distinguish official S.EUS statistics from local RSS IDE statistics.
+
+Never fabricate missing statistics.
+
+---
+
+16. VERIFIED MEDIA CDN
+
+The media CDN is:
+
+https://media.s.eus/
+
+The User Card API returns relative paths in avatarPath and coverPath.
+
+Construct media URLs using the verified CDN origin.
+
+Example avatar:
+
+https://media.s.eus/0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/xrx6LOrMVyeV.webp
+
+Example banner:
+
+https://media.s.eus/0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/QUfa4e-qljBF.webp
+
+The banner URL was manually tested and returned:
+
+HTTP/2 200
+content-type: image/webp
+content-length: 50992
+cache-control: public, max-age=31536000, immutable
+
+The avatar URL also matches the image URL found in the real RSS document.
+
+Media URL requirements
+
+- Normalize relative paths safely.
+- Prevent path traversal.
+- Do not concatenate malformed paths blindly.
+- Handle already absolute HTTPS URLs where appropriate.
+- Reject unsafe URL schemes.
+- Do not attach OAuth tokens to media requests.
+- Support WebP, PNG, JPEG and other safe supported formats.
+- Cache media using Coil.
+- Respect HTTP caching headers.
+- Display fallback images when unavailable.
+- Limit image decoding size to avoid memory exhaustion.
+
+Use the official PNG reputation badge when SVG rendering is unavailable.
+
+Do not execute active SVG content.
+
+---
+
+17. PROFILE SCREEN
+
+Create a premium social profile interface.
+
+The authenticated profile must combine OAuth identity with public User Card information.
+
+Header
+
+Include:
+
+- Glass top application bar.
+- Profile title.
+- Settings action.
+- Refresh profile action.
+
+Banner
+
+Display the actual coverPath image.
+
+Use:
+
+- Full-width banner.
+- Rounded or edge-to-edge layout consistent with the design system.
+- Smooth image loading.
+- Subtle gradient overlay where necessary for readability.
+
+If coverPath is null or unavailable, display a dynamic Material You gradient fallback.
+
+Do not invent a remote banner URL.
+
+Avatar
+
+Display the real avatar.
+
+Use:
+
+- Large circular avatar.
+- Partial overlap with the banner.
+- Optional animated avatar effect.
+- Theme-aware border.
+- Placeholder initials when unavailable.
+
+Identity
+
+Display:
+
+- Display name.
+- @username.
+- Biography.
+- Website.
+- GitHub link when available.
+- Official S.EUS profile link.
+- Account creation date.
+- Staff indicator when staff=true.
+- Public account type where useful.
+
+Reputation
+
+Display:
+
+- growth.level.
+- growth.name.
+- growth.badge.
+- Additional badges.
+
+Example:
+
+Lv. 1 · Qi Refining
+Pathfinder · Guide
+
+Use official badge assets when available.
+
+Do not invent badge meanings.
+
+Statistics
+
+Provide a clearly labeled official S.EUS statistics section:
+
+- Posts.
+- Followers.
+- Following.
+- Likes received.
+
+Respect masked or missing values.
+
+Provide a separate local RSS IDE section:
+
+- Local subscriptions.
+- Cached publications.
+- Unread publications if implemented.
+
+Profile actions
+
+Authenticated user's profile:
+
+- Refresh profile.
+- Open S.EUS profile.
+- Open website.
+- Open GitHub.
+- Share profile.
+- Settings.
+- Sign out.
+
+Public user profile:
+
+- Follow locally.
+- Unfollow locally.
+- Enable or disable notifications.
+- Open S.EUS profile.
+- View available cached RSS publications.
+- Share profile.
+
+Do not implement profile editing.
+
+---
+
+18. OFFICIAL PROFILE PERSONALIZATION
+
+The verified User Card API provides namePerk and avatarEffect.
+
+Implement safe visual mappings.
+
+Name perks
+
+Example:
+
+{
+  "slug": "red-name",
+  "color": "#f40254",
+  "style": "solid"
+}
+
+Support:
+
+- Valid hexadecimal colors.
+- Solid name colors.
+- Known supported styles.
+- Accessible fallback colors.
+
+Do not execute arbitrary CSS or JavaScript from API values.
+
+Unknown styles must fall back to the normal Material 3 text style.
+
+Maintain sufficient contrast.
+
+Avatar effects
+
+Example:
+
+{
+  "slug": "avatar-aurora",
+  "color": "#7c3aed",
+  "style": "marquee"
+}
+
+Implement a lightweight native Compose interpretation of recognized effects.
+
+For example:
+
+- Animated gradient ring.
+- Aurora-style border.
+- Subtle color movement.
+- Static colored ring in reduced-motion mode.
+
+Do not claim pixel-perfect reproduction of S.EUS effects unless their exact specifications are available.
+
+Disable expensive effects when the user enables performance mode.
+
+---
+
+19. VERIFIED PUBLIC SEARCH API
+
+Endpoint:
+
+POST https://s.eus/api/mcp-public
+
+Protocol:
+
+JSON-RPC 2.0
+
+Authentication:
+
+None
+
+The tools/list request was manually tested successfully.
+
+Available tools
+
+- search_public_posts
+- search_topics
+- search_boards
+- search_users
+- search_comments
+- search_everything
+
+RSS IDE v1 primarily uses search_users.
+
+Do not implement unrelated search features at the expense of the core application.
+
+19.1 Verified search_users schema
+
+{
+  "name": "search_users",
+  "inputSchema": {
+    "type": "object",
+    "required": ["q"],
+    "properties": {
+      "q": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "limit": {
+        "type": "number",
+        "default": 5,
+        "maximum": 10
+      }
+    }
+  }
+}
+
+Confirmed behavior:
+
+- Searches active community members.
+- Supports username and display-name keywords.
+- Maximum query length: 80 characters.
+- Maximum results: 10.
+- Default results: 5.
+- No pagination.
+- Public profile fields only.
+- Rate-limited.
+- Anti-enumeration protections.
+
+Do not bypass anti-enumeration restrictions.
+
+Do not implement bulk account harvesting.
+
+Do not automatically iterate through usernames or search terms.
+
+19.2 Verified request
+
+The following request returned HTTP 200:
+
+curl -sS -X POST 'https://s.eus/api/mcp-public' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_users","arguments":{"q":"ilove","limit":5}}}'
+
+Equivalent JSON body:
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "search_users",
+    "arguments": {
+      "q": "ilove",
+      "limit": 5
+    }
+  }
+}
+
+Use unique or appropriately managed request IDs.
+
+The endpoint worked directly without an authenticated MCP session in the manual test.
+
+Do not add unnecessary MCP initialization requirements unless required by actual server behavior.
+
+19.3 Critical response structure
+
+The API returns JSON containing another serialized JSON document inside a text field.
+
+Observed structure:
+
+{
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"users\": [\n    {\n      \"username\": \"ilove\",\n      \"displayName\": \"Ilov\",\n      \"ghost\": false\n    }\n  ]\n}"
+      }
+    ]
+  }
+}
+
+The terminal capture truncated the final JSON-RPC metadata, so the fixture above represents the observed result structure rather than the complete raw response.
+
+The application must perform two deserialization stages.
+
+Stage 1:
+
+Parse the outer JSON-RPC response.
+
+Stage 2:
+
+Parse the serialized JSON inside:
+
+result.content[].text
+
+Expected inner object:
+
+{
+  "users": [
+    {
+      "username": "ilove",
+      "displayName": "Ilov",
+      "ghost": false
+    }
+  ]
+}
+
+Do not treat result.content[].text as plain display text.
+
+Do not assume that users is a top-level response property.
+
+Handle:
+
+- JSON-RPC error objects.
+- Missing result.
+- Missing content.
+- Multiple content entries.
+- Non-text content.
+- Invalid nested JSON.
+- Empty user arrays.
+- HTTP errors.
+- Timeouts.
+- Rate limiting.
+
+The observed HTTP response was application/json.
+
+Only add SSE response handling if actual server behavior requires it.
+
+---
+
+20. EXPLORE SCREEN
+
+Create a polished native user discovery screen.
+
+Search interface
+
+Include:
+
+- Glass Material 3 search bar.
+- Search icon.
+- Clear query action.
+- Search history.
+- Loading animation.
+- Empty state.
+- Error state.
+- Retry action.
+
+Search behavior:
+
+- Trim whitespace.
+- Reject empty queries.
+- Enforce the 80-character maximum.
+- Use approximately 400 ms debounce.
+- Cancel outdated requests.
+- Avoid duplicate identical requests.
+- Respect rate limits.
+- Do not perform automatic background user searches.
+
+Use a default result limit of 5 or a maximum of 10.
+
+Do not add infinite pagination.
+
+Search results
+
+Initially display:
+
+- Username.
+- Display name.
+- Local following state.
+- Federated-account indicator when useful.
+
+Progressively enrich visible results using:
+
+GET https://s.eus/api/users/{username}/card
+
+Display available:
+
+- Avatar.
+- Biography.
+- Reputation badge.
+- Staff indicator.
+- Personalized display name.
+- Follow button.
+
+Do not block the entire result list while waiting for profile enrichment.
+
+Use cached profile cards when available.
+
+Limit concurrent profile enrichment requests.
+
+Only enrich relevant visible results.
+
+Federated accounts
+
+The search result contains ghost.
+
+Treat this as a federated-account indicator according to the provider description.
+
+Do not assume that federated accounts have working individual RSS feeds.
+
+Validate the RSS URL before creating a subscription.
+
+If no valid RSS feed exists, display an appropriate unsupported-feed message.
+
+Do not invent alternative feed URLs.
+
+Public profile navigation
+
+Tapping a search result must open its native public profile screen.
+
+The public profile should use the User Card API and available RSS information.
+
+---
+
+21. LOCAL SUBSCRIPTIONS
+
+Following a user in RSS IDE means creating a local RSS subscription.
+
+It must not modify S.EUS.
+
+When a user taps Follow:
+
+1. Normalize and validate the username.
+2. Construct the individual RSS URL.
+3. Validate the feed response.
+4. Confirm that it is a valid supported RSS document.
+5. Create the local subscription.
+6. Import existing publications.
+7. Establish the initial synchronization baseline.
+8. Display imported publications in the unified feed.
+9. Enable future synchronization.
+10. Do not notify for imported historical publications.
+
+Use:
+
+https://s.eus/{username}/feed.xml
+
+Prevent duplicate subscriptions.
+
+Do not impose an artificial paid subscription limit.
+
+Use reasonable resource and network safeguards.
+
+---
+
+22. MANUAL SUBSCRIPTION
+
+Allow users to manually add a subscription using:
+
+ilove
+@ilove
+https://s.eus/ilove
+https://s.eus/ilove/feed.xml
+
+Normalize supported inputs into the canonical individual RSS URL.
+
+Validate:
+
+- HTTPS scheme.
+- Expected S.EUS hostname.
+- Username path.
+- Supported RSS path.
+- Absence of unexpected credentials or malicious URL components.
+
+Do not allow arbitrary external RSS domains in version 1.
+
+Do not allow arbitrary internal network URLs.
+
+Do not follow unsafe cross-origin redirects.
+
+Manual subscription must work independently of the search API.
+
+If Explore is unavailable, users must still be able to subscribe manually.
+
+---
+
+23. RSS ENGINE
+
+The individual RSS feed is the primary publication source.
+
+Example:
+
+https://s.eus/ilove/feed.xml
+
+Do not replace individual RSS feeds with the global community timeline.
+
+The home feed must only contain publications from the current user's local subscriptions, subject to explicitly retained cached content.
+
+23.1 Supported XML
+
+Support:
+
+- RSS 2.0.
+- CDATA.
+- content:encoded.
+- atom namespace.
+- dc namespace.
+- UTF-8.
+- Multiple category elements.
+- Standard RSS dates.
+- Optional enclosure elements.
+- Optional media namespace elements.
+
+23.2 Structural fixture
+
+<rss version="2.0"
+xmlns:content="http://purl.org/rss/1.0/modules/content/"
+xmlns:dc="http://purl.org/dc/elements/1.1/"
+xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Ilov · SEUS Community</title>
+    <link>https://s.eus/ilove</link>
+    <description>Example channel description</description>
+    <language>en-US</language>
+    <lastBuildDate>Thu, 26 Nov 2026 03:39:00 GMT</lastBuildDate>
+    <image>
+      <url>https://media.s.eus/0f/a7/0fa7c29f-6f82-4a29-9f1b-4652d9bdf26b/xrx6LOrMVyeV.webp</url>
+      <title>Ilov · SEUS Community</title>
+      <link>https://s.eus/ilove</link>
+    </image>
+    <atom:link href="https://s.eus/ilove/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title><![CDATA[Example publication]]></title>
+      <link>https://s.eus/post/2796710800365583952</link>
+      <guid isPermaLink="false">https://s.eus/post/2796710800365583952</guid>
+      <pubDate>Thu, 26 Nov 2026 03:39:00 GMT</pubDate>
+      <description><![CDATA[Publication summary]]></description>
+      <content:encoded><![CDATA[
+        <p>Complete publication content.</p>
+        <blockquote>Example quotation.</blockquote>
+      ]]></content:encoded>
+      <author>Ilov</author>
+      <category>工单求助</category>
+      <category>Example category</category>
+    </item>
+  </channel>
+</rss>
+
+This fixture reproduces the observed RSS structure with illustrative publication content.
+
+Use live RSS responses for production.
+
+23.3 Channel extraction
+
+Extract:
+
+- title.
+- link.
+- description.
+- language.
+- lastBuildDate.
+- image/url.
+- image/title.
+- atom self link.
+
+Use channel image as an avatar fallback.
+
+Remove the trailing SEUS Community branding suffix from display names when appropriate.
+
+23.4 Item extraction
+
+Extract:
+
+- title.
+- link.
+- guid.
+- pubDate.
+- description.
+- content:encoded.
+- author.
+- All categories.
+- Enclosures.
+- Available media references.
+
+Prefer content:encoded for full content.
+
+Use description when full content is missing.
+
+Do not assume GUID is always a permalink.
+
+Use item/link as the original publication URL.
+
+Handle missing or invalid publication dates without crashing.
+
+Store date uncertainty explicitly rather than fabricating an exact publication time.
+
+23.5 Secure XML parsing
+
+Use a secure parser.
+
+Disable:
+
+- External entities.
+- External DTD loading.
+- External resource resolution.
+- XXE.
+- Unnecessary entity expansion.
+
+Apply reasonable document size and nesting limits.
+
+Handle malformed XML safely.
+
+Do not execute content embedded in XML.
+
+---
+
+24. HTML RENDERING ENGINE
+
+S.EUS content:encoded contains HTML.
+
+Convert sanitized HTML into native Compose content wherever practical.
+
+Support:
+
+- Paragraphs.
+- Headings.
+- Bold.
+- Italic.
+- Underline.
+- Strikethrough.
+- Lists.
+- Blockquotes.
+- Inline code.
+- Code blocks.
+- Hyperlinks.
+- Images.
+- Tables.
+- Horizontal separators.
+- Line breaks.
+- Link cards.
+
+Do not render RSS HTML as an unrestricted browser page.
+
+Remove:
+
+- Scripts.
+- Event handler attributes.
+- Forms.
+- Dangerous iframes.
+- Executable objects.
+- Javascript URLs.
+- Active embedded content.
+- Unsafe CSS.
+- Unexpected tracking elements where reasonably identifiable.
+
+Use a robust HTML sanitizer.
+
+Do not rely exclusively on regular expressions for HTML sanitization.
+
+Resolve relative URLs against the original S.EUS origin.
+
+Never attach OAuth credentials to external publication links.
+
+24.1 Link cards
+
+Support the S.EUS-style link-card structure:
+
+<div class="link-card" data-link-url="https://idream.lat">
+  <a href="/external?url=https%3A%2F%2Fidream.lat"
+     data-external-href="https://idream.lat">
+    <span class="link-card-title">Domain</span>
+    <span class="link-card-host">idream.lat</span>
+  </a>
+</div>
+
+Render as a native Material 3 card containing:
+
+- Link title.
+- Destination hostname.
+- External link icon.
+- Optional supplied thumbnail.
+
+Validate destination URLs.
+
+Do not silently rewrite security-warning links to bypass S.EUS external-link protections.
+
+Do not fetch arbitrary link metadata automatically.
+
+24.2 Restricted sections
+
+Respect reply-gated and restricted content.
+
+Never bypass access restrictions.
+
+If the RSS feed omits restricted content, do not attempt to reconstruct it.
+
+If a restriction notice is available, display it and provide an action to open the original publication.
+
+---
+
+25. UNIFIED FEED
+
+The main screen must merge all subscribed RSS feeds.
+
+Sort publications from newest to oldest.
+
+Use stable secondary ordering when timestamps are identical.
+
+Convert publication timestamps to the device's local timezone.
+
+Do not sort exclusively by synchronization time.
+
+Feed header
+
+Include:
+
+- RSS IDE branding.
+- Notifications button.
+- Refresh action.
+- Current account avatar.
+- Glass background.
+- Smooth collapsing behavior.
+
+Publication layout
+
+Each publication should display:
+
+- Author avatar.
+- Display name.
+- Username.
+- Reputation badge when cached.
+- Personalized name color when supported.
+- Publication timestamp.
+- Publication title.
+- Sanitized content.
+- Inline images.
+- Categories.
+- Link cards.
+- Original publication action.
+- Share action.
+
+Use subtle separators instead of large cards around every publication.
+
+Long publications
+
+Support:
+
+- Expandable previews.
+- Read more.
+- Read less.
+- Native publication detail screen.
+
+Preserve the complete available RSS content.
+
+The detail screen must provide the original publication URL.
+
+Feed actions
+
+Implement:
+
+- Pull to refresh.
+- Manual refresh.
+- Open author profile.
+- Open original publication.
+- Share original URL.
+- Expand content.
+- Collapse content.
+- Mark as read locally if implemented.
+
+Do not implement fake likes, reposts or comments.
+
+Empty state
+
+Display:
+
+- Material You RSS illustration.
+- Short explanation.
+- Explore users action.
+- Add user manually action.
+
+Do not populate the feed with fabricated content.
+
+---
+
+26. FOLLOWING SCREEN
+
+Create a dedicated subscription management screen.
+
+Display:
+
+- Avatar.
+- Display name.
+- Username.
+- Local subscription status.
+- Notification preference.
+- Last successful synchronization.
+- Number of cached publications.
+- Feed availability.
+
+Provide actions:
+
+- Unfollow.
+- Refresh individual feed.
+- Enable notifications.
+- Disable notifications.
+- Open public profile.
+- Open original S.EUS profile.
+- Copy RSS URL.
+- View RSS URL.
+
+When unfollowing:
+
+- Stop future synchronization.
+- Stop future notifications.
+- Ask whether cached publications should be retained or deleted.
+
+Retained publications must not silently remain in the active subscribed feed unless the user explicitly chooses that behavior.
+
+Use a clear archived-content state if retained.
+
+---
+
+27. LOCAL DATABASE ARCHITECTURE
+
+Use Room Database.
+
+Use stable identifiers, foreign keys, indexes and migrations.
+
+Recommended entities:
+
+AccountEntity
+
+- localAccountId.
+- oauthSubject.
+- username.
+- displayName.
+- avatarUrl.
+- coverUrl.
+- bio.
+- website.
+- profileUrl.
+- locale.
+- lastProfileSync.
+- guestAccount flag.
+
+Do not store OAuth tokens in this entity.
+
+PublicProfileEntity
+
+- username.
+- displayName.
+- avatarPath.
+- coverPath.
+- avatarUrl.
+- coverUrl.
+- bio.
+- website.
+- github.
+- accountType.
+- staff.
+- createdAt.
+- growthId.
+- growthLevel.
+- growthName.
+- growthBadgeUrl.
+- namePerk.
+- avatarEffect.
+- badges.
+- publicStats.
+- followersMasked.
+- lastFetchedAt.
+
+SubscriptionEntity
+
+- subscriptionId.
+- ownerAccountId.
+- username.
+- rssUrl.
+- profileUrl.
+- createdAt.
+- notificationsEnabled.
+- initialSyncCompleted.
+- lastSuccessfulSync.
+- lastSyncAttempt.
+- etag.
+- lastModified.
+- feedStatus.
+- archived flag.
+
+PublicationEntity
+
+- publicationId.
+- canonicalUrl.
+- originalGuid.
+- sourceUsername.
+- title.
+- summary.
+- sanitizedContent.
+- publishedAt.
+- dateValidity.
+- firstDetectedAt.
+- lastUpdatedAt.
+- categories.
+- mediaReferences.
+- contentHash.
+
+AccountPublicationEntity
+
+- ownerAccountId.
+- publicationId.
+- subscriptionId.
+- readStatus.
+- archivedStatus.
+- firstImportedAt.
+
+Use a relationship table so shared public publications can be deduplicated without mixing account-specific reading or subscription state.
+
+NotificationHistoryEntity
+
+- notificationId.
+- ownerAccountId.
+- publicationId.
+- detectedAt.
+- deliveryState.
+- notificationReadStatus.
+
+SearchHistoryEntity
+
+- ownerAccountId.
+- query.
+- lastUsedAt.
+
+Use appropriate type converters for structured optional fields.
+
+Avoid storing unnecessary personal information.
+
+Do not use destructive migrations in production.
+
+---
+
+28. DEDUPLICATION
+
+Use the canonical original publication URL as the primary global publication identity when available.
+
+Fallback:
+
+- Source identity combined with original GUID.
+
+If both are unavailable, use a carefully documented stable fallback identifier.
+
+Do not use publication title alone.
+
+Prevent duplicate publications across:
+
+- Repeated synchronization.
+- Application restarts.
+- Concurrent workers.
+- Manual refresh.
+- Multiple local accounts.
+- Updated RSS content.
+
+If an existing publication changes:
+
+- Update its content.
+- Update its content hash.
+- Preserve reading state.
+- Do not send a new-publication notification.
+
+Use transactional database operations.
+
+Maintain sufficient deduplication metadata even when old publication bodies are removed from cache.
+
+---
+
+29. BACKGROUND SYNCHRONIZATION
+
+Use Android WorkManager.
+
+Default interval:
+
+15 minutes
+
+Available settings:
+
+- Every 15 minutes.
+- Every 30 minutes.
+- Every hour.
+- Every 3 hours.
+- Manual only.
+
+Android periodic work is not exact.
+
+Do not promise exact synchronization times.
+
+Synchronization behavior
+
+Synchronize:
+
+- After creating a subscription.
+- During manual refresh.
+- During scheduled background work.
+- When appropriate after connectivity recovery.
+
+Use:
+
+- Network connectivity constraints.
+- Limited concurrency.
+- Request timeouts.
+- Exponential backoff.
+- HTTP Retry-After.
+- ETag.
+- If-None-Match.
+- Last-Modified.
+- If-Modified-Since.
+- HTTP 304 handling.
+
+Do not assume all feeds provide conditional request headers.
+
+Avoid unnecessary requests when cached content is fresh.
+
+Use unique WorkManager jobs.
+
+Prevent concurrent duplicate synchronization of the same subscription.
+
+Do not run a permanent foreground service solely to force continuous polling.
+
+Do not misuse exact alarms.
+
+Do not bypass Android battery restrictions.
+
+Initial synchronization
+
+For a new subscription:
+
+1. Retrieve the feed.
+2. Parse existing publications.
+3. Save them.
+4. Establish the baseline.
+5. Mark initial synchronization complete.
+6. Do not notify for historical publications.
+
+Subsequent synchronization
+
+1. Retrieve the feed.
+2. Compare identifiers.
+3. Insert newly discovered publications.
+4. Update existing publications.
+5. Generate eligible notifications.
+6. Persist notification delivery state.
+7. Update synchronization metadata.
+
+Do not remove cached publications merely because they disappear from the current RSS document.
+
+RSS feeds may contain only recent publications.
+
+Do not claim that all historical S.EUS content can be recovered through RSS.
+
+---
+
+30. NATIVE ANDROID NOTIFICATIONS
+
+Notifications are mandatory.
+
+Do not require Firebase Cloud Messaging.
+
+Do not require a VPS.
+
+Do not require an external notification server.
+
+Permissions
+
+On Android 13 and newer, request POST_NOTIFICATIONS at an appropriate moment.
+
+Explain the purpose before requesting permission.
+
+If permission is denied:
+
+- Continue operating normally.
+- Preserve the feed.
+- Provide an optional settings action.
+
+Notification channels
+
+Create:
+
+- New publications.
+- Synchronization alerts, disabled by default.
+
+Allow Android system notification settings to control sound, vibration and importance.
+
+Publication notifications
+
+Include:
+
+- RSS IDE notification icon.
+- Author display name.
+- Username.
+- Publication title.
+- Short sanitized preview.
+- Author avatar where appropriate.
+
+Example:
+
+Nueva publicación de @ilove
+
+Publication title
+
+Actions:
+
+- Open original publication.
+- Open RSS IDE.
+
+Use secure immutable PendingIntents where appropriate.
+
+Validate navigation arguments.
+
+Notification grouping
+
+Group multiple publications detected during one synchronization.
+
+Avoid notification spam.
+
+Respect:
+
+- Global notification preference.
+- Per-subscription notification preference.
+- Current account.
+- Android notification permission.
+- Notification channel settings.
+
+Never notify for historical content imported during initial subscription.
+
+Do not send duplicate notifications after restarts.
+
+Explain that notifications are generated when new content is detected, not necessarily at the exact publication time.
+
+Android Doze, force-stop behavior, battery optimization and network restrictions may delay background work.
+
+---
+
+31. NOTIFICATION CENTER
+
+Create a native notification history screen.
+
+Display:
+
+- Newly detected publications.
+- Author avatar.
+- Publication title.
+- Detection time.
+- Read or unread state.
+
+Provide:
+
+- Open publication.
+- Mark as read.
+- Mark all as read.
+- Clear notification history.
+
+Use a glass top bar.
+
+Notification history must remain available offline.
+
+Do not confuse clearing notification history with deleting cached publications.
+
+---
+
+32. SETTINGS
+
+Create a premium Material 3 settings interface with glass surfaces.
+
+Appearance
+
+- Follow system.
+- Light.
+- Dark.
+- AMOLED.
+- Dynamic colors.
+- Glass enabled.
+- Glass intensity.
+- Reduced animations.
+- Performance mode.
+- Text size.
+- Profile personalization effects.
+
+Feed
+
+- Synchronization interval.
+- Refresh all subscriptions.
+- Cache retention.
+- Automatic image loading.
+- Wi-Fi-only media loading.
+- Clear cached publications.
+- Clear image cache.
+
+Notifications
+
+- Global notifications.
+- Notification previews.
+- Notification grouping.
+- Per-subscription management.
+- Android notification settings.
+
+Account
+
+- Current account.
+- Sign in.
+- Refresh profile.
+- Sign out.
+- Guest mode.
+- Import guest subscriptions when signing in.
+- Manage local account data.
+
+About
+
+- Application name.
+- Version.
+- IDE Labs.
+- Website.
+- Privacy policy.
+- Terms of service.
+- Open-source licenses.
+- S.EUS attribution.
+
+Diagnostics
+
+Display:
+
+- Application version.
+- Android version.
+- Local database status.
+- Number of subscriptions.
+- Number of cached publications.
+- Last synchronization.
+- WorkManager status.
+- Notification permission.
+- App Link verification status where available.
+- Last non-sensitive network error.
+- Search API status.
+- Public profile API status.
+
+Do not display:
+
+- Access tokens.
+- Refresh tokens.
+- Authorization codes.
+- PKCE verifiers.
+- Private cookies.
+- Sensitive account information.
+
+---
+
+33. OFFLINE-FIRST BEHAVIOR
+
+The application must remain useful without internet access.
+
+Cache:
+
+- Subscriptions.
+- Publications.
+- Public profiles.
+- Avatars.
+- Banners.
+- Reputation badges.
+- Preferences.
+- Notification history.
+
+When offline:
+
+- Display cached publications.
+- Display cached profiles.
+- Preserve navigation.
+- Show a subtle offline indicator.
+- Disable only operations requiring network access.
+- Preserve local reading state.
+- Retry eligible synchronization when connectivity returns.
+
+Never replace valid cached data with an empty state solely because a network request failed.
+
+Use stale-while-revalidate behavior for public profile information where appropriate.
+
+---
+
+34. ACCOUNT ISOLATION
+
+Support guest mode and authenticated mode.
+
+Keep account-specific data isolated.
+
+Use the OAuth subject identifier for authenticated account identity.
+
+Guest subscriptions must remain separate.
+
+When signing in, optionally offer:
+
+Import your guest subscriptions into your S.EUS account's local RSS IDE profile?
+
+Do not automatically upload or synchronize local subscriptions to S.EUS.
+
+Do not silently merge different accounts.
+
+When switching accounts:
+
+- Restore the correct subscriptions.
+- Restore account-specific reading state.
+- Restore notification preferences.
+- Prevent notifications from being attributed to the wrong account.
+
+Public content may share a common cache if account-specific associations remain isolated.
+
+---
+
+35. NETWORK ARCHITECTURE
+
+Create separate logical API clients for:
+
+- OAuth.
+- MCP public search.
+- Public User Card.
+- RSS.
+- Media.
+
+Use separate authentication handling.
+
+Never send OAuth Bearer tokens to:
+
+- Public MCP requests.
+- Public User Card requests unless officially required.
+- Media CDN requests.
+- External publication websites.
+- Arbitrary redirects.
+
+Configure:
+
+- Connection timeout.
+- Read timeout.
+- Call timeout.
+- Cancellation.
+- Safe retry behavior.
+- HTTPS enforcement.
+- Appropriate user agent.
+- Response size limits.
+
+Respect server rate limits.
+
+Do not retry permanent 4XX failures repeatedly.
+
+Handle 429 with Retry-After when provided.
+
+Do not implement proxy rotation or rate-limit bypasses.
+
+Do not scrape the S.EUS website when the documented APIs are sufficient.
+
+---
+
+36. SECURITY AND PRIVACY
+
+Security is mandatory.
+
+Implement:
+
+- HTTPS-only network communication.
+- Normal TLS certificate validation.
+- Secure OAuth PKCE.
+- State validation.
+- Secure token storage.
+- ID token validation.
+- Safe App Link handling.
+- Secure XML parsing.
+- HTML sanitization.
+- Safe external URL handling.
+- Restricted redirect handling.
+- Account isolation.
+- Safe database migrations.
+- Sensitive log redaction.
+
+Do not:
+
+- Disable TLS validation.
+- Trust every certificate.
+- Hardcode client secrets.
+- Expose tokens.
+- Execute RSS scripts.
+- Collect unnecessary permissions.
+- Add advertising SDKs.
+- Add hidden tracking.
+- Upload subscription lists to third parties.
+- Upload user data to Gemini.
+- Collect location.
+- Access contacts.
+- Access microphone.
+- Access camera.
+- Access unnecessary storage permissions.
+
+Use Android's normal application sandbox.
+
+Do not expose internal activities unnecessarily.
+
+Only export components that must be externally accessible.
+
+Validate all external intent inputs.
+
+---
+
+37. ERROR HANDLING
+
+Implement polished Material 3 error states for:
+
+- No internet.
+- DNS failure.
+- TLS failure.
+- Invalid username.
+- Empty search query.
+- User not found.
+- Public profile unavailable.
+- Invalid RSS.
+- Missing RSS.
+- Malformed XML.
+- Invalid nested MCP JSON.
+- HTTP 403.
+- HTTP 404.
+- HTTP 429.
+- HTTP 500.
+- Request timeout.
+- OAuth authorization denied.
+- OAuth callback mismatch.
+- Invalid state.
+- Expired token.
+- Invalid ID token.
+- Missing profile fields.
+- Failed image loading.
+- Database errors.
+- Background synchronization errors.
+
+Use:
+
+- Inline errors.
+- Retry buttons.
+- Material snackbars.
+- Empty states.
+- Non-blocking warnings.
+
+Never crash because optional API fields are absent.
+
+Preserve existing cached content during temporary failures.
+
+---
+
+38. PERFORMANCE
+
+Optimize for budget and mid-range Android devices.
+
+The application should remain responsive with hundreds or thousands of cached publications, subject to device resources.
+
+Use:
+
+- LazyColumn.
+- Stable Compose keys.
+- Efficient state management.
+- Paging where necessary.
+- Image downsampling.
+- Image memory cache.
+- Image disk cache.
+- Background XML parsing.
+- Limited network concurrency.
+- Database indexes.
+- Coroutine cancellation.
+- Efficient animation.
+- Reduced unnecessary recompositions.
+
+Avoid:
+
+- Large unrestricted bitmaps.
+- Excessive backdrop blur.
+- Continuous animations outside visible content.
+- Blocking the main thread.
+- Repeated unnecessary profile requests.
+- Repeated unnecessary RSS downloads.
+
+Performance mode should reduce:
+
+- Glass blur.
+- Avatar animations.
+- Decorative transitions.
+- Expensive visual effects.
+
+Preserve the core Material You design even in performance mode.
+
+---
+
+39. ACCESSIBILITY
+
+Implement:
+
+- Content descriptions.
+- Screen reader compatibility.
+- Semantic headings.
+- Accessible buttons.
+- Minimum appropriate touch target sizes.
+- Sufficient text contrast.
+- Font scaling.
+- Reduced motion support.
+- Clear focus behavior.
+- Accessible error messages.
+
+Do not communicate important status exclusively through color.
+
+Ensure the glass interface remains readable in every theme.
+
+---
+
+40. INTERNATIONALIZATION
+
+Support English and Spanish.
+
+Use Android string resources.
+
+Provide:
+
+res/values/strings.xml
+res/values-es/strings.xml
+
+Do not hardcode user-facing text throughout Kotlin files.
+
+Follow the system language.
+
+Keep original publication content in its original language.
+
+Support multilingual Unicode text.
+
+Do not require AI translation services.
+
+---
+
+41. PROJECT STRUCTURE
+
+Generate a complete project similar to:
+
+RSS-IDE/
+├── app/
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/kg/fs/veylo/rss/
+│       │   │   ├── MainActivity.kt
+│       │   │   ├── RssIdeApplication.kt
+│       │   │   ├── auth/
+│       │   │   ├── core/
+│       │   │   │   ├── network/
+│       │   │   │   ├── security/
+│       │   │   │   └── utils/
+│       │   │   ├── data/
+│       │   │   │   ├── local/
+│       │   │   │   │   ├── dao/
+│       │   │   │   │   ├── entity/
+│       │   │   │   │   └── database/
+│       │   │   │   ├── remote/
+│       │   │   │   │   ├── oauth/
+│       │   │   │   │   ├── mcp/
+│       │   │   │   │   ├── profile/
+│       │   │   │   │   └── rss/
+│       │   │   │   ├── parser/
+│       │   │   │   └── repository/
+│       │   │   ├── domain/
+│       │   │   ├── sync/
+│       │   │   ├── notifications/
+│       │   │   ├── navigation/
+│       │   │   └── ui/
+│       │   │       ├── components/
+│       │   │       │   ├── glass/
+│       │   │       │   ├── navigation/
+│       │   │       │   ├── profile/
+│       │   │       │   ├── publication/
+│       │   │       │   └── common/
+│       │   │       ├── theme/
+│       │   │       └── screens/
+│       │   │           ├── onboarding/
+│       │   │           ├── feed/
+│       │   │           ├── explore/
+│       │   │           ├── following/
+│       │   │           ├── profile/
+│       │   │           ├── publication/
+│       │   │           ├── notifications/
+│       │   │           ├── settings/
+│       │   │           └── diagnostics/
+│       │   └── res/
+│       ├── test/
+│       └── androidTest/
+├── website-integration/
+│   ├── .well-known/
+│   │   └── assetlinks.json
+│   └── oauth/
+│       └── callback/
+│           └── index.html
+├── fixtures/
+│   ├── mcp-search-users.json
+│   ├── public-user-card.json
+│   └── sample-feed.xml
+├── .github/
+│   └── workflows/
+│       └── android-build.yml
+├── gradle/
+│   └── wrapper/
+├── gradlew
+├── gradlew.bat
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── README.md
+├── API-INTEGRATION.md
+├── OAUTH-SETUP.md
+├── BUILD.md
+├── SECURITY.md
+└── TEST-REPORT.md
+
+You may improve this structure without changing the required application behavior.
+
+Include all required Gradle Wrapper files.
+
+Do not omit source files needed for compilation.
+
+---
+
+42. TESTING REQUIREMENTS
+
+Implement unit tests and appropriate Android integration tests.
+
+MCP tests
+
+- Valid search request.
+- Query normalization.
+- Query length validation.
+- Nested JSON deserialization.
+- Empty results.
+- JSON-RPC errors.
+- Invalid nested JSON.
+- Rate-limit handling.
+
+Public profile tests
+
+- Real User Card fixture.
+- Avatar path resolution.
+- Banner path resolution.
+- Missing optional fields.
+- Null website.
+- Null GitHub.
+- Empty biography.
+- Reputation mapping.
+- Badge mapping.
+- Unknown namePerk.
+- Unknown avatarEffect.
+- Masked follower statistics.
+
+RSS tests
+
+- RSS 2.0 parsing.
+- CDATA.
+- content:encoded.
+- Multiple categories.
+- Unicode.
+- Channel image.
+- Publication links.
+- GUID handling.
+- Date parsing.
+- Invalid dates.
+- Missing optional fields.
+- Malformed XML.
+- XXE protection.
+
+HTML tests
+
+- Safe paragraphs.
+- Links.
+- Images.
+- Link cards.
+- Relative URLs.
+- Script removal.
+- Unsafe URL rejection.
+- Event handler removal.
+- Restricted-content notices.
+
+Database tests
+
+- Subscription uniqueness.
+- Publication deduplication.
+- Account isolation.
+- Reading state.
+- Database migrations.
+- Archived publications.
+- Cache retention.
+
+Synchronization tests
+
+- First synchronization.
+- No historical notifications.
+- Subsequent synchronization.
+- New publication detection.
+- Updated publication detection.
+- HTTP 304.
+- HTTP 429.
+- Network failures.
+- Concurrent refresh protection.
+
+Authentication tests
+
+- OAuth request construction.
+- PKCE challenge generation.
+- State validation.
+- Callback validation.
+- Invalid issuer.
+- Expired transaction.
+- Token response parsing.
+- Missing refresh token.
+- Secure logout.
+- UserInfo mapping.
+
+UI tests
+
+- Onboarding.
+- Guest mode.
+- Navigation.
+- Search.
+- Following.
+- Profile.
+- Feed.
+- Settings.
+- Offline state.
+- Theme changes.
+- Accessibility.
+- Bottom navigation hide and restore behavior.
+
+Use mocked network responses only in test environments.
+
+Never use test fixtures as production data.
+
+---
+
+43. APK BUILD AND COMPILATION
+
+The application must compile as a native Android APK.
+
+Configure:
+
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+
+Expected debug APK:
+
+app/build/outputs/apk/debug/app-debug.apk
+
+When possible, execute the build commands.
+
+Fix all compilation errors.
+
+Do not deliver Kotlin files that have never been checked for basic dependency and API compatibility when a build environment is available.
+
+Configure release build support.
+
+Do not hardcode signing credentials.
+
+Provide secure instructions for release signing.
+
+A debug APK is acceptable for initial testing.
+
+A production release APK must use an appropriate persistent release signing key.
+
+---
+
+44. GITHUB ACTIONS AUTOMATED APK BUILD
+
+If direct compilation is unavailable, provide an automated GitHub Actions workflow.
+
+The workflow must:
+
+1. Check out the source repository.
+2. Configure a compatible JDK.
+3. Configure Android SDK and Gradle as required.
+4. Validate Gradle Wrapper.
+5. Run unit tests.
+6. Run Android lint.
+7. Compile the debug APK.
+8. Upload the APK as a build artifact.
+9. Generate or report the signing certificate SHA-256 fingerprint.
+
+Use supported GitHub Actions versions.
+
+Do not expose signing secrets in workflow logs.
+
+For OAuth App Link testing, ensure the signing certificate is consistent between builds.
+
+A newly generated debug keystore on every CI run may produce different fingerprints.
+
+Document a secure method for maintaining a persistent test or release signing key.
+
+Do not commit private keystores or passwords to a public repository.
+
+The user must be able to download the APK from the successful workflow.
+
+---
+
+45. BUILD DOCUMENTATION
+
+Include clear instructions for:
+
+- Opening the project in Android Studio.
+- Installing required SDK components.
+- Synchronizing Gradle.
+- Compiling a debug APK.
+- Running tests.
+- Creating a release signing key.
+- Compiling a signed release APK.
+- Uploading the source project to GitHub.
+- Running the automated workflow.
+- Downloading the APK artifact.
+- Installing the APK on Android.
+- Extracting the certificate fingerprint.
+- Configuring assetlinks.json.
+- Testing Android App Links.
+- Testing S.EUS OAuth.
+
+Include troubleshooting for common Gradle and Android SDK issues.
+
+---
+
+46. EXTERNAL CONFIGURATION REQUIREMENTS
+
+The following tasks require external configuration or actual device testing:
+
+1. Generate or select the APK signing certificate.
+2. Obtain its real SHA-256 fingerprint.
+3. Deploy assetlinks.json to veylo.fs.kg.
+4. Deploy the OAuth callback fallback page.
+5. Verify Android App Links.
+6. Complete a real OAuth authorization.
+7. Exchange the authorization code.
+8. Retrieve actual UserInfo claims.
+9. Confirm refresh token behavior for the registered client.
+10. Test notifications on a real Android device.
+
+Do not pretend these tasks have been completed if they have not.
+
+The public search, User Card and RSS features must remain usable in guest mode while OAuth configuration is pending.
+
+---
+
+47. STRICT VERSION 1 SCOPE
+
+RSS IDE v1 must remain a read-only client.
+
+Do not implement:
+
+- Creating S.EUS publications.
+- Editing S.EUS publications.
+- Deleting S.EUS publications.
+- Creating comments.
+- Creating replies.
+- Likes.
+- Reposts.
+- Private messaging.
+- Profile editing.
+- Official account following modifications.
+- Domain management.
+- DNS management.
+- SSL management.
+- Hosting management.
+- Artificial engagement.
+- Bulk user enumeration.
+- Restricted-content bypasses.
+
+Public statistics may be displayed.
+
+Public badges may be displayed.
+
+Public profile customization may be reproduced safely using native Compose components.
+
+Local subscriptions are independent of the official S.EUS platform.
+
+---
+
+48. FINAL ACCEPTANCE CRITERIA
+
+The application is complete when:
+
+- It builds as a native Android project.
+- It produces an installable APK when compilation is available.
+- It launches successfully.
+- It has a polished Material You 3 interface.
+- It uses extensive, performant glassmorphism.
+- It has a clean Threads-inspired feed.
+- It supports guest mode.
+- It supports configured S.EUS OAuth authentication.
+- It obtains real authenticated identity.
+- It displays actual public profile information.
+- It displays actual avatars and banners.
+- It displays available reputation badges.
+- It supports safe profile personalization.
+- It searches real S.EUS accounts.
+- It correctly parses nested MCP JSON.
+- It retrieves public User Cards.
+- It supports manual RSS subscriptions.
+- It retrieves real individual RSS feeds.
+- It combines subscriptions into one chronological feed.
+- It renders sanitized publication content.
+- It prevents duplicate publications.
+- It opens original publication URLs.
+- It supports offline reading.
+- It synchronizes using WorkManager.
+- It generates eligible native notifications.
+- It avoids historical notification spam.
+- It supports notification preferences.
+- It supports English and Spanish.
+- It supports light, dark and AMOLED themes.
+- It supports dynamic colors.
+- It supports performance mode.
+- It provides functional settings.
+- It respects account isolation.
+- It does not require a paid backend.
+- It does not require Gemini at runtime.
+- It does not use fabricated production data.
+
+---
+
+49. REQUIRED FINAL DELIVERABLES
+
+Deliver:
+
+1. Complete Android Studio source project.
+2. Installable APK if compilation is available.
+3. Complete project ZIP if file export is available.
+4. GitHub Actions APK build workflow.
+5. AndroidManifest.xml.
+6. Gradle configuration.
+7. All Kotlin source files.
+8. Material 3 design system.
+9. Reusable glass components.
+10. All application screens.
+11. OAuth implementation.
+12. MCP search implementation.
+13. Public User Card implementation.
+14. RSS parsing engine.
+15. HTML sanitization engine.
+16. Room database.
+17. WorkManager synchronization.
+18. Native notification system.
+19. Application icons.
+20. English and Spanish resources.
+21. Digital Asset Links template.
+22. OAuth callback fallback page.
+23. API integration documentation.
+24. Build instructions.
+25. Security documentation.
+26. Test fixtures.
+27. Unit and integration tests.
+28. Actual test and compilation results.
+29. Remaining external configuration checklist.
+
+If your environment cannot create a downloadable ZIP or APK, provide the complete project through the available file workspace or export mechanism.
+
+Do not pretend that a downloadable artifact exists when it has not been generated.
+
+---
+
+50. FINAL EXECUTION COMMAND
+
+Begin implementation immediately.
+
+Do not ask the user to repeat information already provided.
+
+Do not respond with only a proposal.
+
+Do not generate a web application.
+
+Do not generate a visual-only prototype.
+
+Do not use fake API endpoints.
+
+Do not use fake production profiles.
+
+Do not hardcode the example user as the authenticated account.
+
+Do not leave essential screens as placeholders.
+
+Do not add unnecessary Gemini functionality.
+
+Use the verified API structures supplied in this specification.
+
+Implement the application in coherent development stages, but continue until the complete project has been generated.
+
+When a build environment is available:
+
+- Compile.
+- Test.
+- Inspect errors.
+- Fix errors.
+- Rebuild.
+- Produce the APK.
+
+When a build environment is unavailable:
+
+- Complete the source project.
+- Configure automated APK compilation.
+- Provide exact installation instructions.
+- Clearly report the limitation.
+
+Prioritize a functional native Android application over decorative features if an implementation conflict occurs, while preserving the specified Material You 3 and glass design direction.
+
+Report any decisions that deviate from this specification.
+
+PROJECT: RSS IDE v1
+
+DEVELOPER: IDE LABS
+
+PLATFORM: NATIVE ANDROID
+
+FINAL PRODUCT: INSTALLABLE APK
+
+START BUILDING THE COMPLETE APPLICATION NOW.

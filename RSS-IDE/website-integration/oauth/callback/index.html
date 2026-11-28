@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>RSS IDE — Authorization Callback</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #161b22;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --accent: #0f5e9c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --card: #161b22;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --border: #30363d;
+        --accent: #58a6ff;
+      }
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+    }
+    main {
+      max-width: 460px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+    }
+    p {
+      margin: 0 0 12px;
+      line-height: 1.55;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>RSS IDE Authorization Callback</h1>
+    <p>
+      This URL is reserved for the <strong>RSS IDE</strong> Android application to receive
+      your S.EUS sign-in redirect via verified Android App Links.
+    </p>
+    <p>
+      If RSS IDE did not open automatically, ensure the app is installed on this Android
+      device and that verified links for <code>veylo.fs.kg</code> are enabled in Android
+      App Info &rarr; Open by default.
+    </p>
+    <div class="note">
+      For your privacy and security, this fallback page runs no scripts, collects no
+      analytics, and does not read, store, or forward authorization parameters.
+    </div>
+  </main>
+</body>
+</html>
