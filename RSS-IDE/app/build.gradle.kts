@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -6,6 +7,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+}
+
+val debugKeystoreFile = file("debug.keystore")
+val debugKeystoreB64File = file("debug.keystore.b64")
+if (!debugKeystoreFile.exists() && debugKeystoreB64File.exists()) {
+    val cleanedB64 = debugKeystoreB64File.readText().replace(Regex("\\s+"), "")
+    debugKeystoreFile.writeBytes(Base64.getDecoder().decode(cleanedB64))
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
