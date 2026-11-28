@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
         // Handle OAuth App Link callback (https://veylo.fs.kg/oauth/callback)
         val data = intent.data
         if (intent.action == Intent.ACTION_VIEW && data != null) {
+            intent.data = null
             viewModel.handleOAuthCallbackUri(data)
             return
         }
@@ -80,8 +81,10 @@ class MainActivity : ComponentActivity() {
         // Handle native notification click arguments safely
         val pubId = intent.getStringExtra(RssNotificationManager.EXTRA_PUBLICATION_ID)
         if (!pubId.isNullOrBlank()) {
+            intent.removeExtra(RssNotificationManager.EXTRA_PUBLICATION_ID)
             pendingPublicationId = pubId
         } else if (intent.getBooleanExtra(RssNotificationManager.EXTRA_OPEN_NOTIFICATIONS, false)) {
+            intent.removeExtra(RssNotificationManager.EXTRA_OPEN_NOTIFICATIONS)
             pendingOpenNotifications = true
         }
     }

@@ -88,10 +88,18 @@ jobs:
 
       - name: Report debug signing certificate SHA-256 fingerprint
         run: |
-          if [ -f "$HOME/.android/debug.keystore" ]; then
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA256:" || true
-          else
-            echo "Debug keystore not found at default path."
+          KEYSTORE_PATH="app/debug.keystore"
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            KEYSTORE_PATH="$HOME/.android/debug.keystore"
+          fi
+          if [ -f "$KEYSTORE_PATH" ]; then
+            SHA256_LINE=$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA256:" | head -n 1 || true)
+            echo "$SHA256_LINE"
+            echo "::notice title=Debug APK Signing SHA-256::$SHA256_LINE"
+          fi
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name "apksigner" 2>/dev/null | head -n 1 || true)
+          if [ -n "$APKSIGNER" ] && [ -f "app/build/outputs/apk/debug/app-debug.apk" ]; then
+            "$APKSIGNER" verify --print-certs "app/build/outputs/apk/debug/app-debug.apk" || true
           fi
 
       - name: Upload Debug APK artifact

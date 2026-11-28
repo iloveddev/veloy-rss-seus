@@ -1,5 +1,6 @@
 package kg.fs.veylo.rss.core.security
 
+import android.annotation.SuppressLint
 import android.content.Context
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -59,10 +60,11 @@ class AndroidSecureTokenStorage(
         prefs.edit().remove(KEY_TOKENS).apply()
     }
 
+    @SuppressLint("ApplySharedPref")
     override fun savePendingTransaction(transaction: PendingAuthTransaction) {
         val serialized = json.encodeToString(transaction)
         val encrypted = cipher.encrypt(serialized)
-        prefs.edit().putString(KEY_PENDING_TX, encrypted).apply()
+        prefs.edit().putString(KEY_PENDING_TX, encrypted).commit()
     }
 
     override fun getPendingTransaction(): PendingAuthTransaction? {
@@ -71,8 +73,9 @@ class AndroidSecureTokenStorage(
         return runCatching { json.decodeFromString<PendingAuthTransaction>(decrypted) }.getOrNull()
     }
 
+    @SuppressLint("ApplySharedPref")
     override fun clearPendingTransaction() {
-        prefs.edit().remove(KEY_PENDING_TX).apply()
+        prefs.edit().remove(KEY_PENDING_TX).commit()
     }
 
     companion object {

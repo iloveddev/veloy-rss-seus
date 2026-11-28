@@ -135,6 +135,14 @@ fun RssIdeRoot(
         }
     }
 
+    LaunchedEffect(settings.onboardingCompleted, currentRoute) {
+        if (settings.onboardingCompleted && currentRoute == AppRoutes.ONBOARDING) {
+            navController.navigate(AppRoutes.FEED) {
+                popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
+            }
+        }
+    }
+
     val startDestination = if (settings.onboardingCompleted) AppRoutes.FEED else AppRoutes.ONBOARDING
 
     val navigateToPrimary: (PrimaryDestination) -> Unit = { dest ->
