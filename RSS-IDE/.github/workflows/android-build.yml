@@ -56,7 +56,10 @@ jobs:
               tree = ET.parse(path)
               for tc in tree.findall(".//testcase"):
                   for fail in tc.findall("failure") + tc.findall("error"):
-                      msg = f"- **{tc.attrib.get('classname')}.{tc.attrib.get('name')}**: {fail.attrib.get('message', '')}\n```\n{(fail.text or '')[:2000]}\n```"
+                      name = f"{tc.attrib.get('classname')}.{tc.attrib.get('name')}"
+                      short_msg = (fail.attrib.get('message', '') or (fail.text or '').splitlines()[0] if (fail.text or '').strip() else 'Test failed').replace('\n', ' ')[:300]
+                      print(f"::error title=Failed Test ({name})::{short_msg}")
+                      msg = f"- **{name}**: {fail.attrib.get('message', '')}\n```\n{(fail.text or '')[:2000]}\n```"
                       lines.append(msg)
           output = "\n".join(lines) if lines else "No JUnit test failures found in XML."
           print(output)
@@ -67,7 +70,17 @@ jobs:
           fi
           if [ -f app/build/reports/lint-results-debug.xml ]; then
             echo "### Android Lint Errors" >> "$GITHUB_STEP_SUMMARY"
-            grep -E '<issue |severity="Error"' app/build/reports/lint-results-debug.xml | head -n 40 | tee -a "$GITHUB_STEP_SUMMARY" || true
+            python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          tree = ET.parse("app/build/reports/lint-results-debug.xml")
+          for issue in tree.findall(".//issue"):
+              if issue.attrib.get("severity") in ("Error", "Fatal"):
+                  loc = issue.find("location")
+                  f = loc.attrib.get("file", "") if loc is not None else ""
+                  l = loc.attrib.get("line", "") if loc is not None else ""
+                  msg = issue.attrib.get("message", "").replace("\n", " ")[:300]
+                  print(f"::error file={f},line={l},title=Lint ({issue.attrib.get('id')})::{msg}")
+          PY
           fi
 
       - name: Build Debug APK

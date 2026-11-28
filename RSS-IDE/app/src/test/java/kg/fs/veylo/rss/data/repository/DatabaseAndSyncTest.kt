@@ -59,7 +59,11 @@ class DatabaseAndSyncTest {
         dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val isolatedStore = PreferenceDataStoreFactory.create(
             scope = dataStoreScope,
-            produceFile = { File(context.filesDir, "datastore/test_${UUID.randomUUID()}.preferences_pb") }
+            produceFile = {
+                File(context.filesDir, "datastore/test_${UUID.randomUUID()}.preferences_pb").apply {
+                    parentFile?.mkdirs()
+                }
+            }
         )
         settingsDataStore = SettingsDataStore(context, isolatedStore)
         val okHttp = OkHttpClient()

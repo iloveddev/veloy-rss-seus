@@ -26,6 +26,7 @@ class McpSearchClient(
         ignoreUnknownKeys = true
         isLenient = true
         coerceInputValues = true
+        encodeDefaults = true
     }
 
     private val requestIdGenerator = AtomicLong(1L)

@@ -350,8 +350,28 @@ object HtmlSanitizer {
             }
         }
 
+        val rootTag = root.tagName().lowercase()
+        val initialLink = if (rootTag == "a") {
+            MediaUrlResolver.resolveSeusWebUrl(root.attr("href"))
+        } else {
+            null
+        }
+        val initialBold = rootTag == "b" || rootTag == "strong"
+        val initialItalic = rootTag == "i" || rootTag == "em"
+        val initialUnderline = rootTag == "u" || rootTag == "ins"
+        val initialStrike = rootTag == "s" || rootTag == "del" || rootTag == "strike"
+        val initialCode = rootTag == "code"
+
         for (child in root.childNodes()) {
-            walk(child, bold = false, italic = false, underline = false, strike = false, code = false, linkUrl = null)
+            walk(
+                node = child,
+                bold = initialBold,
+                italic = initialItalic,
+                underline = initialUnderline,
+                strike = initialStrike,
+                code = initialCode,
+                linkUrl = initialLink
+            )
         }
 
         val normalized = sb.toString().trim()
