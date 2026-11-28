@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,34 +19,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.domain.GlassIntensity
 
 /**
- * Reusable Material You 3 + Glassmorphism surface.
- *
- * Applies real RenderEffect backdrop blur on an isolated background layer when supported and
- * enabled (never blurring foreground text/icons), layered with theme-aware translucent tint,
- * subtle specular highlight gradient, thin luminous border, and graceful fallback when disabled
- * or in Performance Mode.
+ * Minimalist editorial surface with crisp 1dp hairline border and optional translucent backdrop.
  */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(10.dp),
     elevated: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable BoxScope.() -> Unit
@@ -54,62 +47,41 @@ fun GlassSurface(
     val scheme = MaterialTheme.colorScheme
 
     val tintAlpha = when {
-        !glass.enabled -> 0.98f
+        !glass.enabled -> 1f
         glass.isAmoled -> when (glass.intensity) {
-            GlassIntensity.LOW -> 0.88f
-            GlassIntensity.MEDIUM -> 0.78f
-            GlassIntensity.HIGH -> 0.68f
+            GlassIntensity.LOW -> 0.96f
+            GlassIntensity.MEDIUM -> 0.90f
+            GlassIntensity.HIGH -> 0.82f
         }
         glass.isDark -> when (glass.intensity) {
-            GlassIntensity.LOW -> 0.86f
-            GlassIntensity.MEDIUM -> 0.74f
-            GlassIntensity.HIGH -> 0.62f
+            GlassIntensity.LOW -> 0.97f
+            GlassIntensity.MEDIUM -> 0.92f
+            GlassIntensity.HIGH -> 0.85f
         }
         else -> when (glass.intensity) {
-            GlassIntensity.LOW -> 0.90f
-            GlassIntensity.MEDIUM -> 0.80f
-            GlassIntensity.HIGH -> 0.70f
+            GlassIntensity.LOW -> 0.98f
+            GlassIntensity.MEDIUM -> 0.94f
+            GlassIntensity.HIGH -> 0.88f
         }
     }
 
     val baseTint = if (elevated) scheme.surfaceContainerHigh else scheme.surfaceContainer
     val animatedTint by animateColorAsState(
         targetValue = baseTint.copy(alpha = tintAlpha),
-        animationSpec = tween(durationMillis = if (glass.reducedAnimations) 0 else 220),
+        animationSpec = tween(durationMillis = if (glass.reducedAnimations) 0 else 180),
         label = "glassTint"
     )
 
-    val borderColor = if (glass.enabled) {
-        if (glass.isDark) {
-            Color.White.copy(
-                alpha = when (glass.intensity) {
-                    GlassIntensity.LOW -> 0.08f
-                    GlassIntensity.MEDIUM -> 0.14f
-                    GlassIntensity.HIGH -> 0.20f
-                }
-            )
-        } else {
-            Color.White.copy(
-                alpha = when (glass.intensity) {
-                    GlassIntensity.LOW -> 0.45f
-                    GlassIntensity.MEDIUM -> 0.65f
-                    GlassIntensity.HIGH -> 0.85f
-                }
-            )
-        }
-    } else {
-        scheme.outlineVariant.copy(alpha = 0.55f)
-    }
-
-    val highlightBrush = if (glass.enabled) {
-        Brush.verticalGradient(
-            colors = listOf(
-                if (glass.isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.38f),
-                Color.Transparent
-            )
+    val borderColor = if (glass.isDark) {
+        scheme.outlineVariant.copy(
+            alpha = when {
+                !glass.enabled -> 0.95f
+                glass.intensity == GlassIntensity.HIGH -> 0.9f
+                else -> 0.85f
+            }
         )
     } else {
-        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+        scheme.outlineVariant
     }
 
     val blurRadius: Dp = if (
@@ -118,39 +90,27 @@ fun GlassSurface(
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     ) {
         when (glass.intensity) {
-            GlassIntensity.LOW -> 8.dp
-            GlassIntensity.MEDIUM -> 16.dp
-            GlassIntensity.HIGH -> 24.dp
+            GlassIntensity.LOW -> 4.dp
+            GlassIntensity.MEDIUM -> 8.dp
+            GlassIntensity.HIGH -> 14.dp
         }
     } else {
         0.dp
     }
 
-    val shadowElevation = if (elevated && glass.enabled && !glass.performanceMode) 10.dp else 2.dp
-
     Box(
-        modifier = modifier
-            .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = scheme.primary.copy(alpha = 0.12f),
-                spotColor = Color.Black.copy(alpha = 0.18f)
-            )
-            .clip(shape)
+        modifier = modifier.clip(shape)
     ) {
-        // Isolated atmospheric backdrop layer — only this layer blurs, keeping foreground sharp
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
                 .background(animatedTint)
-                .background(highlightBrush)
         )
 
-        // Foreground content + crisp translucent edge
         Box(
             modifier = Modifier
-                .border(BorderStroke(0.8.dp, borderColor), shape)
+                .border(BorderStroke(1.dp, borderColor), shape)
                 .padding(contentPadding),
             content = content
         )
@@ -167,61 +127,39 @@ fun GlassTopAppBar(
     val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
 
-    val barModifier = modifier
-        .fillMaxWidth()
-        .statusBarsPadding()
-        .padding(horizontal = 12.dp, vertical = 8.dp)
-
-    if (glass.enabled) {
-        GlassSurface(
-            modifier = barModifier,
-            shape = RoundedCornerShape(24.dp),
-            elevated = true
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (navigationIcon != null) {
-                    navigationIcon()
-                    Spacer(Modifier.width(4.dp))
-                } else {
-                    Spacer(Modifier.width(8.dp))
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    title()
-                }
-                actions()
-            }
-        }
+    val barColor = if (glass.enabled) {
+        scheme.background.copy(alpha = if (glass.isDark) 0.90f else 0.94f)
     } else {
-        Surface(
-            modifier = barModifier,
-            shape = RoundedCornerShape(20.dp),
-            color = scheme.surfaceContainerHigh,
-            tonalElevation = 3.dp
+        scheme.background
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(barColor)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (navigationIcon != null) {
-                    navigationIcon()
-                    Spacer(Modifier.width(4.dp))
-                } else {
-                    Spacer(Modifier.width(8.dp))
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    title()
-                }
-                actions()
+            if (navigationIcon != null) {
+                navigationIcon()
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Spacer(Modifier.width(8.dp))
             }
+            Box(modifier = Modifier.weight(1f)) {
+                title()
+            }
+            actions()
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = scheme.outlineVariant
+        )
     }
 }

@@ -163,7 +163,7 @@ fun RssIdeRoot(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .padding(bottom = if (showBottomBar) 86.dp else 12.dp)
+                    .padding(bottom = if (showBottomBar) 66.dp else 12.dp)
             )
         }
     ) { innerPadding ->
@@ -491,12 +491,17 @@ fun RssIdeRoot(
     if (importPrompt != null) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissAuthPrompt() },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_import_guest_title)) },
             text = {
                 Text(stringResource(R.string.profile_import_guest_body, importPrompt.guestSubscriptionCount))
             },
             confirmButton = {
-                Button(onClick = { viewModel.confirmGuestImport() }) {
+                Button(
+                    onClick = { viewModel.confirmGuestImport() },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                ) {
                     Text(stringResource(R.string.profile_import_guest_confirm))
                 }
             },

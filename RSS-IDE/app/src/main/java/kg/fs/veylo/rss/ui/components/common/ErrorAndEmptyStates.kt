@@ -1,7 +1,9 @@
 package kg.fs.veylo.rss.ui.components.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,35 +44,37 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.utils.AppError
-import kg.fs.veylo.rss.ui.theme.GlassSurface
 
 @Composable
 fun OfflineStatusBanner(
     isOnline: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     AnimatedVisibility(visible = !isOnline, modifier = modifier) {
-        GlassSurface(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = scheme.surfaceContainer,
+            border = BorderStroke(1.dp, scheme.outlineVariant)
         ) {
             Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CloudOff,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = stringResource(R.string.offline_banner),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = scheme.onSurface
                 )
             }
         }
@@ -87,43 +92,65 @@ fun EmptyOrErrorState(
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp, vertical = 36.dp),
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = scheme.surfaceContainer,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
             modifier = Modifier.size(52.dp)
-        )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = scheme.onSurface,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
         Spacer(Modifier.height(14.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
+            color = scheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        if (body.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         if (primaryActionLabel != null && onPrimaryAction != null) {
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = onPrimaryAction) {
+            Spacer(Modifier.height(18.dp))
+            Button(
+                onClick = onPrimaryAction,
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+            ) {
                 Text(primaryActionLabel)
             }
         }
         if (secondaryActionLabel != null && onSecondaryAction != null) {
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onSecondaryAction) {
-                Text(secondaryActionLabel)
+            OutlinedButton(
+                onClick = onSecondaryAction,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                Text(secondaryActionLabel, color = scheme.onSurface)
             }
         }
     }
@@ -135,33 +162,40 @@ fun InlineErrorBanner(
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    GlassSurface(
+    val scheme = MaterialTheme.colorScheme
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        contentPadding = PaddingValues(14.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = scheme.errorContainer.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.45f))
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(22.dp)
+                tint = scheme.error,
+                modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = scheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             if (onRetry != null) {
                 TextButton(onClick = onRetry) {
-                    Text(stringResource(R.string.action_retry))
+                    Text(
+                        text = stringResource(R.string.action_retry),
+                        color = scheme.onSurface
+                    )
                 }
             }
         }
@@ -176,14 +210,17 @@ fun ManualSubscriptionDialog(
     onSubmit: (String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    val scheme = MaterialTheme.colorScheme
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
+        shape = RoundedCornerShape(12.dp),
+        containerColor = scheme.surfaceContainer,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.RssFeed,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = scheme.onSurface
             )
         },
         title = {
@@ -194,13 +231,14 @@ fun ManualSubscriptionDialog(
                 Text(
                     text = stringResource(R.string.manual_sub_helper),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = scheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
                     enabled = !isLoading,
                     singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
                     label = { Text(stringResource(R.string.manual_sub_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -209,7 +247,7 @@ fun ManualSubscriptionDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Text(
                             text = stringResource(R.string.manual_sub_validating),
                             style = MaterialTheme.typography.labelMedium
@@ -220,7 +258,7 @@ fun ManualSubscriptionDialog(
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = scheme.error
                     )
                 }
             }
@@ -228,7 +266,8 @@ fun ManualSubscriptionDialog(
         confirmButton = {
             Button(
                 onClick = { onSubmit(input) },
-                enabled = !isLoading && input.isNotBlank()
+                enabled = !isLoading && input.isNotBlank(),
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text(stringResource(R.string.manual_sub_submit))
             }
@@ -246,24 +285,28 @@ fun NotificationPermissionRationaleDialog(
     onAllow: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(12.dp),
+        containerColor = scheme.surfaceContainer,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.NotificationsActive,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = scheme.onSurface
             )
         },
         title = { Text(stringResource(R.string.notifications_permission_title)) },
         text = {
             Text(
                 text = stringResource(R.string.notifications_permission_body),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant
             )
         },
         confirmButton = {
-            Button(onClick = onAllow) {
+            Button(onClick = onAllow, shape = RoundedCornerShape(8.dp)) {
                 Text(stringResource(R.string.notifications_permission_allow))
             }
         },

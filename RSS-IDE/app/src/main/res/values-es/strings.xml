@@ -128,10 +128,12 @@
     <string name="profile_joined">Se unió el %1$s</string>
     <string name="profile_website">Sitio web</string>
     <string name="profile_github">GitHub</string>
+    <string name="profile_rss">RSS</string>
+    <string name="profile_tab_overview">Resumen</string>
     <string name="profile_cached_posts_title">Publicaciones RSS en caché</string>
     <string name="profile_no_cached_posts">Aún no hay publicaciones RSS en caché para @%1$s.</string>
-    <string name="profile_managed_boards">Tableros administrados</string>
-    <string name="profile_managed_topics">Temas administrados</string>
+    <string name="profile_managed_boards">Tableros</string>
+    <string name="profile_managed_topics">Temas</string>
     <string name="profile_import_guest_title">¿Importar suscripciones de invitado?</string>
     <string name="profile_import_guest_body">Tienes %1$d suscripciones locales en modo invitado. ¿Importarlas a tu perfil local de S.EUS en RSS IDE?</string>
     <string name="profile_import_guest_confirm">Importar</string>

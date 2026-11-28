@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
@@ -38,6 +36,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RssFeed
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -61,10 +59,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
-import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 
 enum class PrimaryDestination(
@@ -92,14 +90,12 @@ class BottomNavScrollState(
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
             val dy = available.y
             if (dy < 0f) {
-                // Scrolling down -> hide after threshold
                 accumulatedDelta = if (accumulatedDelta < 0f) accumulatedDelta + dy else dy
                 if (accumulatedDelta <= -thresholdPx) {
                     isVisible = false
                     accumulatedDelta = 0f
                 }
             } else if (dy > 0f) {
-                // Scrolling up -> restore after threshold
                 accumulatedDelta = if (accumulatedDelta > 0f) accumulatedDelta + dy else dy
                 if (accumulatedDelta >= thresholdPx) {
                     isVisible = true
@@ -131,39 +127,49 @@ fun FloatingGlassBottomNav(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
 
+    val barBackground = if (glass.enabled) {
+        scheme.surfaceContainerLowest.copy(alpha = if (glass.isDark) 0.94f else 0.96f)
+    } else {
+        scheme.surfaceContainerLowest
+    }
+
     AnimatedVisibility(
         visible = visible,
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth(),
         enter = slideInVertically(
-            initialOffsetY = { it + 48 },
+            initialOffsetY = { it },
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = if (glass.reducedAnimations) Spring.StiffnessHigh else Spring.StiffnessMediumLow
             )
         ) + fadeIn(),
         exit = slideOutVertically(
-            targetOffsetY = { it + 48 },
+            targetOffsetY = { it },
             animationSpec = spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = if (glass.reducedAnimations) Spring.StiffnessHigh else Spring.StiffnessMediumLow
             )
         ) + fadeOut()
     ) {
-        GlassSurface(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp),
-            shape = CircleShape,
-            elevated = true,
-            contentPadding = PaddingValues(6.dp)
+                .background(barBackground)
+                .navigationBarsPadding()
         ) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = scheme.outlineVariant
+            )
+
             val destinations = PrimaryDestination.entries
             val selectedIndex = destinations.indexOf(selectedDestination).coerceAtLeast(0)
 
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+            ) {
                 val itemWidth = maxWidth / destinations.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = itemWidth * selectedIndex,
@@ -171,22 +177,21 @@ fun FloatingGlassBottomNav(
                         spring(stiffness = Spring.StiffnessHigh)
                     } else {
                         spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMedium
                         )
                     },
-                    label = "navPillOffset"
+                    label = "navUnderlineOffset"
                 )
 
-                // Animated glass-tinted selection pill
+                // Crisp minimalist top active bar indicator
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(itemWidth)
-                        .fillMaxHeight()
-                        .padding(2.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(scheme.primaryContainer.copy(alpha = if (glass.enabled) 0.78f else 1f))
+                        .height(2.dp)
+                        .padding(horizontal = 20.dp)
+                        .background(scheme.onSurface)
                 )
 
                 Row(
@@ -197,7 +202,7 @@ fun FloatingGlassBottomNav(
                     destinations.forEach { dest ->
                         val isSelected = dest == selectedDestination
                         val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                            targetValue = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
                             label = "navItemColor"
                         )
                         val label = stringResource(dest.labelRes)
@@ -205,7 +210,6 @@ fun FloatingGlassBottomNav(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(28.dp))
                                 .semantics { selected = isSelected }
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -224,12 +228,15 @@ fun FloatingGlassBottomNav(
                                 imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
                                 contentDescription = label,
                                 tint = contentColor,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             if (showLabels) {
+                                Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
                                     color = contentColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -41,42 +40,43 @@ fun RssIdeLogo(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
+    val bgColor = if (glass.isDark) Color(0xFF14151B) else Color(0xFF09090B)
+    val borderColor = if (glass.isDark) Color(0xFF2D303E) else Color(0xFF1F212A)
+    val glyphColor = Color(0xFFFAFAFC)
+
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val corner = w * 0.26f
+        val corner = w * 0.22f
 
         drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(scheme.primary, scheme.tertiary)
-            ),
+            color = bgColor,
             cornerRadius = CornerRadius(corner, corner),
             size = Size(w, h)
         )
 
-        // Subtle inner glass highlight border
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.28f),
+            color = borderColor,
             cornerRadius = CornerRadius(corner, corner),
             size = Size(w, h),
-            style = Stroke(width = w * 0.03f)
+            style = Stroke(width = (w * 0.035f).coerceAtLeast(1.5f))
         )
 
-        val dotRadius = w * 0.085f
-        val originX = w * 0.28f
-        val originY = h * 0.72f
+        val dotRadius = w * 0.08f
+        val originX = w * 0.29f
+        val originY = h * 0.71f
 
         drawCircle(
-            color = Color.White,
+            color = glyphColor,
             radius = dotRadius,
-            center = Offset(originX + dotRadius * 0.6f, originY - dotRadius * 0.6f)
+            center = Offset(originX + dotRadius * 0.55f, originY - dotRadius * 0.55f)
         )
 
-        val strokeWidth = w * 0.085f
-        val innerRadius = w * 0.26f
+        val strokeWidth = w * 0.08f
+        val innerRadius = w * 0.25f
         drawArc(
-            color = Color.White.copy(alpha = 0.9f),
+            color = glyphColor.copy(alpha = 0.88f),
             startAngle = -90f,
             sweepAngle = 90f,
             useCenter = false,
@@ -85,9 +85,9 @@ fun RssIdeLogo(
             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
         )
 
-        val outerRadius = w * 0.45f
+        val outerRadius = w * 0.43f
         drawArc(
-            color = Color.White,
+            color = glyphColor,
             startAngle = -90f,
             sweepAngle = 90f,
             useCenter = false,
@@ -101,15 +101,16 @@ fun RssIdeLogo(
 @Composable
 fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
     val glass = LocalGlassConfig.current
+    val scheme = MaterialTheme.colorScheme
     val alpha = if (glass.reducedAnimations) {
-        0.45f
+        0.5f
     } else {
         val transition = rememberInfiniteTransition(label = "skeleton")
         val animated by transition.animateFloat(
-            initialValue = 0.28f,
-            targetValue = 0.65f,
+            initialValue = 0.35f,
+            targetValue = 0.75f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
+                animation = tween(durationMillis = 850),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "skeletonAlpha"
@@ -117,7 +118,7 @@ fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
         animated
     }
 
-    val shimmerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
+    val shimmerColor = scheme.surfaceContainerHigh.copy(alpha = alpha)
 
     Column(modifier = modifier.fillMaxWidth()) {
         repeat(4) {
@@ -129,8 +130,8 @@ fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(shimmerColor)
                 )
                 Spacer(Modifier.width(12.dp))
@@ -140,27 +141,28 @@ fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.45f)
-                            .height(14.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .fillMaxWidth(0.42f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(shimmerColor)
                     )
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.92f)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .fillMaxWidth(0.90f)
+                            .height(15.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(shimmerColor)
                     )
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.75f)
-                            .height(14.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .fillMaxWidth(0.72f)
+                            .height(13.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(shimmerColor)
                     )
                 }
             }
+            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
         }
     }
 }

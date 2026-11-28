@@ -1,5 +1,7 @@
 package kg.fs.veylo.rss.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -86,14 +89,22 @@ fun SettingsScreen(
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     var showLicensesDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
                 }
             },
             title = {
@@ -110,7 +121,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Appearance
             item {
@@ -130,7 +141,11 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.themeMode == mode,
                                 onClick = { onThemeModeChange(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size)
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = idx,
+                                    count = ThemeMode.entries.size,
+                                    baseShape = RoundedCornerShape(8.dp)
+                                )
                             ) {
                                 Text(label, maxLines = 1)
                             }
@@ -163,7 +178,11 @@ fun SettingsScreen(
                                 SegmentedButton(
                                     selected = settings.glassIntensity == level,
                                     onClick = { onGlassIntensityChange(level) },
-                                    shape = SegmentedButtonDefaults.itemShape(idx, GlassIntensity.entries.size)
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = idx,
+                                        count = GlassIntensity.entries.size,
+                                        baseShape = RoundedCornerShape(8.dp)
+                                    )
                                 ) {
                                     Text(label)
                                 }
@@ -202,7 +221,11 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.textSizePreset == preset,
                                 onClick = { onTextSizeChange(preset) },
-                                shape = SegmentedButtonDefaults.itemShape(idx, TextSizePreset.entries.size)
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = idx,
+                                    count = TextSizePreset.entries.size,
+                                    baseShape = RoundedCornerShape(8.dp)
+                                )
                             ) {
                                 Text(label)
                             }
@@ -230,12 +253,12 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSyncIntervalChange(interval) }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(label, style = MaterialTheme.typography.bodyMedium)
-                            androidx.compose.material3.RadioButton(
+                            RadioButton(
                                 selected = settings.syncInterval == interval,
                                 onClick = { onSyncIntervalChange(interval) }
                             )
@@ -244,7 +267,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.settings_sync_note),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = scheme.onSurfaceVariant
                     )
 
                     Text(
@@ -261,7 +284,11 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.cacheRetention == retention,
                                 onClick = { onCacheRetentionChange(retention) },
-                                shape = SegmentedButtonDefaults.itemShape(idx, CacheRetention.entries.size)
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = idx,
+                                    count = CacheRetention.entries.size,
+                                    baseShape = RoundedCornerShape(8.dp)
+                                )
                             ) {
                                 Text(label, maxLines = 1)
                             }
@@ -336,7 +363,11 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     if (account == null || account.isGuest) {
-                        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = onSignIn,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(stringResource(R.string.profile_sign_in_cta))
                         }
                     } else {
@@ -370,12 +401,12 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.developer_name),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        color = scheme.onSurface
                     )
                     Text(
                         text = stringResource(R.string.settings_about_attribution),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = scheme.onSurfaceVariant
                     )
                     SettingsActionRow(
                         title = "veylo.fs.kg",
@@ -405,6 +436,8 @@ fun SettingsScreen(
     if (showLicensesDialog) {
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.settings_about_licenses)) },
             text = {
                 Text(
@@ -423,15 +456,18 @@ fun SettingsScreen(
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_sign_out_title)) },
             text = { Text(stringResource(R.string.profile_sign_out_body)) },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             showSignOutDialog = false
                             onSignOut(false)
                         },
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_keep))
@@ -441,9 +477,9 @@ fun SettingsScreen(
                             showSignOutDialog = false
                             onSignOut(true)
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_wipe))
@@ -465,19 +501,20 @@ private fun SettingsSectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(16.dp)
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurface,
+                fontWeight = FontWeight.SemiBold
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
             Spacer(Modifier.height(2.dp))
             content()
         }
@@ -491,6 +528,7 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -505,7 +543,7 @@ private fun SettingsSwitchRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = scheme.onSurfaceVariant
                 )
             }
         }
@@ -518,6 +556,7 @@ private fun SettingsActionRow(
     title: String,
     onClick: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -530,7 +569,7 @@ private fun SettingsActionRow(
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = scheme.onSurfaceVariant
         )
     }
 }

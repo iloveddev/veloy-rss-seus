@@ -1,7 +1,9 @@
 package kg.fs.veylo.rss.ui.screens.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,27 +21,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,17 +65,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.network.NetworkConfig
 import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.domain.AccountProfile
+import kg.fs.veylo.rss.domain.AvatarEffect
 import kg.fs.veylo.rss.domain.FeedPublication
+import kg.fs.veylo.rss.domain.NamePerk
+import kg.fs.veylo.rss.domain.ProfileBadge
 import kg.fs.veylo.rss.domain.PublicProfile
+import kg.fs.veylo.rss.domain.PublicStats
 import kg.fs.veylo.rss.domain.SubscriptionItem
 import kg.fs.veylo.rss.ui.components.common.InlineErrorBanner
 import kg.fs.veylo.rss.ui.components.common.OfflineStatusBanner
+import kg.fs.veylo.rss.ui.components.profile.GrowthLevelLine
+import kg.fs.veylo.rss.ui.components.profile.InlineTabularStatsRow
+import kg.fs.veylo.rss.ui.components.profile.MinimalistMicroBadge
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.ReputationAndBadgesRow
 import kg.fs.veylo.rss.ui.components.profile.StatsGlassCard
@@ -81,7 +92,6 @@ import kg.fs.veylo.rss.ui.components.publication.ThreadsPublicationItem
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OwnProfileScreen(
     account: AccountProfile?,
@@ -100,9 +110,14 @@ fun OwnProfileScreen(
     onShareProfile: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     var showSignOutDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             title = {
                 Text(
@@ -125,12 +140,16 @@ fun OwnProfileScreen(
 
         OfflineStatusBanner(isOnline = isOnline)
         if (isRefreshing) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = scheme.onSurface,
+                trackColor = scheme.outlineVariant
+            )
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 112.dp)
+            contentPadding = PaddingValues(bottom = 96.dp)
         ) {
             if (account == null || account.isGuest) {
                 item {
@@ -138,12 +157,11 @@ fun OwnProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         GlassSurface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            elevated = true,
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(20.dp)
                         ) {
                             Column(
@@ -152,33 +170,43 @@ fun OwnProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(64.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = scheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                                    modifier = Modifier.size(56.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Rounded.PersonOutline,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(32.dp)
+                                            tint = scheme.onSurface,
+                                            modifier = Modifier.size(28.dp)
                                         )
                                     }
                                 }
                                 Text(
                                     text = stringResource(R.string.profile_guest_title),
-                                    style = MaterialTheme.typography.headlineSmall
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = stringResource(R.string.profile_guest_subtitle),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = scheme.onSurfaceVariant
                                 )
+                                Spacer(Modifier.height(4.dp))
                                 Button(
                                     onClick = onSignIn,
-                                    modifier = Modifier.fillMaxWidth()
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(44.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null)
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.Login,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.profile_sign_in_cta))
                                 }
@@ -203,7 +231,8 @@ fun OwnProfileScreen(
                 val bio = enrichedCard?.bio ?: account.bio
                 val website = enrichedCard?.website ?: account.website
                 val github = enrichedCard?.github
-                val officialUrl = account.profileUrl ?: if (username.isNotBlank()) "${NetworkConfig.SEUS_ORIGIN}/$username" else null
+                val officialUrl = account.profileUrl
+                    ?: if (username.isNotBlank()) "${NetworkConfig.SEUS_ORIGIN}/$username" else null
 
                 item {
                     ProfileHeaderBannerAndIdentity(
@@ -223,50 +252,54 @@ fun OwnProfileScreen(
                         namePerk = enrichedCard?.namePerk,
                         avatarEffect = enrichedCard?.avatarEffect,
                         badges = enrichedCard?.badges.orEmpty(),
+                        managedBoards = enrichedCard?.managedBoards.orEmpty(),
+                        managedTopics = enrichedCard?.managedTopics.orEmpty(),
+                        stats = enrichedCard?.stats,
                         allowNetworkImages = allowNetworkImages,
-                        onOpenUrl = onOpenUrl
+                        onOpenUrl = onOpenUrl,
+                        actionButtons = {
+                            if (officialUrl != null) {
+                                Button(
+                                    onClick = { onOpenUrl(officialUrl) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.height(36.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.OpenInNew,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = stringResource(R.string.action_open_original),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                                BorderedCompactIconButton(
+                                    icon = Icons.Rounded.Share,
+                                    contentDescription = stringResource(R.string.action_share),
+                                    onClick = { onShareProfile(officialUrl) }
+                                )
+                            }
+                            BorderedCompactIconButton(
+                                icon = Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = stringResource(R.string.profile_sign_out),
+                                tint = scheme.error,
+                                onClick = { showSignOutDialog = true }
+                            )
+                        }
                     )
                 }
 
                 item {
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (officialUrl != null) {
-                                FilledTonalButton(onClick = { onOpenUrl(officialUrl) }) {
-                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(R.string.action_open_original))
-                                }
-                                OutlinedButton(onClick = { onShareProfile(officialUrl) }) {
-                                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(R.string.action_share))
-                                }
-                            }
-                            OutlinedButton(
-                                onClick = { showSignOutDialog = true },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                )
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(R.string.profile_sign_out))
-                            }
-                        }
-
-                        enrichedCard?.stats?.let { stats ->
-                            OfficialStatsCard(stats = stats)
-                        }
-
                         StatsGlassCard(
                             title = stringResource(R.string.profile_local_stats),
                             items = listOf(
@@ -284,15 +317,18 @@ fun OwnProfileScreen(
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_sign_out_title)) },
             text = { Text(stringResource(R.string.profile_sign_out_body)) },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             showSignOutDialog = false
                             onSignOut(false)
                         },
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_keep))
@@ -302,9 +338,9 @@ fun OwnProfileScreen(
                             showSignOutDialog = false
                             onSignOut(true)
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_wipe))
@@ -321,7 +357,6 @@ fun OwnProfileScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PublicProfileScreen(
     username: String,
@@ -344,21 +379,32 @@ fun PublicProfileScreen(
     onSharePublication: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     val profileUrl = "${NetworkConfig.SEUS_ORIGIN}/${username.lowercase()}"
     var showUnfollowDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
                 }
             },
             title = {
                 Text(
                     text = profile?.displayName ?: "@$username",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             actions = {
@@ -373,7 +419,11 @@ fun PublicProfileScreen(
 
         OfflineStatusBanner(isOnline = isOnline)
         if (isLoading) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = scheme.onSurface,
+                trackColor = scheme.outlineVariant
+            )
         }
         if (!errorMessage.isNullOrBlank()) {
             InlineErrorBanner(message = errorMessage, onRetry = onRefresh)
@@ -384,6 +434,7 @@ fun PublicProfileScreen(
             contentPadding = PaddingValues(bottom = 48.dp)
         ) {
             item {
+                val isFollowing = subscription != null && !subscription.archived
                 ProfileHeaderBannerAndIdentity(
                     displayName = profile?.displayName ?: username,
                     username = profile?.username ?: username,
@@ -401,129 +452,173 @@ fun PublicProfileScreen(
                     namePerk = profile?.namePerk,
                     avatarEffect = profile?.avatarEffect,
                     badges = profile?.badges.orEmpty(),
+                    managedBoards = profile?.managedBoards.orEmpty(),
+                    managedTopics = profile?.managedTopics.orEmpty(),
+                    stats = profile?.stats,
                     allowNetworkImages = allowNetworkImages,
-                    onOpenUrl = onOpenUrl
+                    onOpenUrl = onOpenUrl,
+                    actionButtons = {
+                        if (isFollowing && subscription != null) {
+                            Surface(
+                                onClick = { showUnfollowDialog = true },
+                                shape = RoundedCornerShape(8.dp),
+                                color = scheme.surfaceContainer,
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_following),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = scheme.onSurface
+                                    )
+                                }
+                            }
+                            BorderedCompactIconButton(
+                                icon = if (subscription.notificationsEnabled) {
+                                    Icons.Rounded.NotificationsActive
+                                } else {
+                                    Icons.Rounded.NotificationsOff
+                                },
+                                contentDescription = if (subscription.notificationsEnabled) {
+                                    stringResource(R.string.following_notifications_on)
+                                } else {
+                                    stringResource(R.string.following_notifications_off)
+                                },
+                                tint = if (subscription.notificationsEnabled) {
+                                    scheme.onSurface
+                                } else {
+                                    scheme.onSurfaceVariant
+                                },
+                                onClick = {
+                                    onToggleNotifications(
+                                        subscription.subscriptionId,
+                                        !subscription.notificationsEnabled
+                                    )
+                                }
+                            )
+                        } else {
+                            Button(
+                                onClick = onFollow,
+                                enabled = !isSubscribing,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                if (isSubscribing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(15.dp),
+                                        strokeWidth = 2.dp,
+                                        color = scheme.onPrimary
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.action_follow),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
+
+                        BorderedCompactIconButton(
+                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = stringResource(R.string.action_open_original),
+                            onClick = { onOpenUrl(profileUrl) }
+                        )
+                    }
                 )
             }
 
+            // Minimalist underline tab bar matching S.EUS web UI
             item {
-                Column(
+                Spacer(Modifier.height(6.dp))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val isFollowing = subscription != null && !subscription.archived
-                        if (isFollowing && subscription != null) {
-                            FilledTonalButton(onClick = { showUnfollowDialog = true }) {
-                                Text(stringResource(R.string.action_following))
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    onToggleNotifications(subscription.subscriptionId, !subscription.notificationsEnabled)
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (subscription.notificationsEnabled) {
-                                        Icons.Rounded.NotificationsActive
-                                    } else {
-                                        Icons.Rounded.NotificationsOff
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (subscription.notificationsEnabled) {
-                                        stringResource(R.string.following_notifications_on)
-                                    } else {
-                                        stringResource(R.string.following_notifications_off)
-                                    }
-                                )
-                            }
-                        } else {
-                            Button(onClick = onFollow, enabled = !isSubscribing) {
-                                if (isSubscribing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                Text(stringResource(R.string.action_follow))
-                            }
-                        }
-
-                        OutlinedButton(onClick = { onOpenUrl(profileUrl) }) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_open_original))
-                        }
-                    }
-
-                    profile?.stats?.let { stats ->
-                        OfficialStatsCard(stats = stats)
-                    }
-
-                    if (!profile?.managedBoards.isNullOrEmpty() || !profile?.managedTopics.isNullOrEmpty()) {
-                        GlassSurface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            contentPadding = PaddingValues(14.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (!profile?.managedBoards.isNullOrEmpty()) {
-                                    Text(
-                                        text = "${stringResource(R.string.profile_managed_boards)}: ${profile!!.managedBoards.joinToString(", ")}",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                                if (!profile?.managedTopics.isNullOrEmpty()) {
-                                    Text(
-                                        text = "${stringResource(R.string.profile_managed_topics)}: ${profile!!.managedTopics.joinToString(", ")}",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.profile_cached_posts_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                    ProfileUnderlineTab(
+                        label = stringResource(R.string.profile_stat_posts),
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 }
+                    )
+                    ProfileUnderlineTab(
+                        label = stringResource(R.string.profile_tab_overview),
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 }
                     )
                 }
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
             }
 
-            if (cachedPublications.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.profile_no_cached_posts, username),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
+            if (selectedTab == 0) {
+                if (cachedPublications.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.profile_no_cached_posts, username),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                } else {
+                    items(
+                        items = cachedPublications,
+                        key = { it.publicationId }
+                    ) { pub ->
+                        ThreadsPublicationItem(
+                            publication = pub,
+                            allowNetworkImages = allowNetworkImages,
+                            onOpenAuthor = {},
+                            onOpenDetail = onOpenPublicationDetail,
+                            onOpenOriginal = onOpenUrl,
+                            onShare = onSharePublication
+                        )
+                    }
                 }
             } else {
-                items(
-                    items = cachedPublications,
-                    key = { it.publicationId }
-                ) { pub ->
-                    ThreadsPublicationItem(
-                        publication = pub,
-                        allowNetworkImages = allowNetworkImages,
-                        onOpenAuthor = {},
-                        onOpenDetail = onOpenPublicationDetail,
-                        onOpenOriginal = onOpenUrl,
-                        onShare = onSharePublication
-                    )
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        profile?.stats?.let { stats ->
+                            val maskedLabel = stringResource(R.string.profile_stat_masked)
+                            val followersValue = if (stats.followersMasked || stats.followers == null) {
+                                maskedLabel
+                            } else {
+                                stats.followers.toString()
+                            }
+                            StatsGlassCard(
+                                title = stringResource(R.string.profile_official_stats),
+                                items = listOf(
+                                    stringResource(R.string.profile_stat_posts) to (stats.posts?.toString() ?: "—"),
+                                    stringResource(R.string.profile_stat_followers) to followersValue,
+                                    stringResource(R.string.profile_stat_following) to (stats.following?.toString() ?: "—"),
+                                    stringResource(R.string.profile_stat_likes) to (stats.likesReceived?.toString() ?: "—")
+                                )
+                            )
+                        }
+                        StatsGlassCard(
+                            title = stringResource(R.string.profile_local_stats),
+                            items = listOf(
+                                stringResource(R.string.profile_stat_cached_posts) to cachedPublications.size.toString(),
+                                stringResource(R.string.profile_stat_unread_posts) to cachedPublications.count { !it.isRead }.toString()
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -532,15 +627,18 @@ fun PublicProfileScreen(
     if (showUnfollowDialog && subscription != null) {
         AlertDialog(
             onDismissRequest = { showUnfollowDialog = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_unfollow_title, username)) },
             text = { Text(stringResource(R.string.following_unfollow_body, username)) },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             showUnfollowDialog = false
                             onUnfollow(subscription.subscriptionId, true)
                         },
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_archive))
@@ -550,7 +648,9 @@ fun PublicProfileScreen(
                             showUnfollowDialog = false
                             onUnfollow(subscription.subscriptionId, false)
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_delete))
@@ -563,6 +663,62 @@ fun PublicProfileScreen(
                     }
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun BorderedCompactIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = scheme.surfaceContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier.size(36.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileUnderlineTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(top = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
+            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .width(44.dp)
+                .height(2.dp)
+                .background(if (selected) scheme.onSurface else Color.Transparent)
         )
     }
 }
@@ -583,35 +739,39 @@ private fun ProfileHeaderBannerAndIdentity(
     growthLevel: Int?,
     growthName: String?,
     growthBadgePngUrl: String?,
-    namePerk: kg.fs.veylo.rss.domain.NamePerk?,
-    avatarEffect: kg.fs.veylo.rss.domain.AvatarEffect?,
-    badges: List<kg.fs.veylo.rss.domain.ProfileBadge>,
+    namePerk: NamePerk?,
+    avatarEffect: AvatarEffect?,
+    badges: List<ProfileBadge>,
+    managedBoards: List<String>,
+    managedTopics: List<String>,
+    stats: PublicStats?,
     allowNetworkImages: Boolean,
-    onOpenUrl: (String) -> Unit
+    onOpenUrl: (String) -> Unit,
+    actionButtons: @Composable () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val rssUrl = if (username.isNotBlank()) {
+        "${NetworkConfig.SEUS_ORIGIN}/${username.lowercase()}/feed.xml"
+    } else {
+        null
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        // Full-bleed edge-to-edge editorial banner
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(168.dp)
-                .padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(24.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                scheme.primaryContainer,
-                                scheme.secondaryContainer,
-                                scheme.tertiaryContainer
-                            )
+                .height(144.dp)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            scheme.surfaceContainerHigh,
+                            scheme.surfaceContainer,
+                            scheme.surfaceContainerLow
                         )
                     )
-            )
+                )
+        ) {
             if (!coverUrl.isNullOrBlank() && allowNetworkImages) {
                 AsyncImage(
                     model = coverUrl,
@@ -625,52 +785,93 @@ private fun ProfileHeaderBannerAndIdentity(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.28f))
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.25f))
                         )
                     )
             )
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = scheme.outlineVariant,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
 
-        Box(
+        // Overlapping squircle avatar on left + right-aligned action buttons
+        Row(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .offset(y = (-36).dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
         ) {
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .offset(y = (-34).dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(scheme.background)
-                    .border(3.dp, scheme.background, CircleShape)
+                    .border(3.dp, scheme.background, RoundedCornerShape(14.dp))
                     .padding(2.dp)
             ) {
                 UserAvatarWithEffect(
                     avatarUrl = avatarUrl,
                     displayName = displayName,
-                    size = 82.dp,
+                    size = 76.dp,
                     avatarEffect = avatarEffect,
                     allowNetworkImages = allowNetworkImages
                 )
+            }
+
+            Row(
+                modifier = Modifier.padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actionButtons()
             }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = (-24).dp)
+                .offset(y = (-18).dp)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            PersonalizedDisplayName(
-                displayName = displayName,
-                namePerk = namePerk,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2
-            )
+            // Name + inline Staff / Role badge
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PersonalizedDisplayName(
+                        displayName = displayName,
+                        namePerk = namePerk,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (staff) {
+                        MinimalistMicroBadge(
+                            label = stringResource(R.string.profile_staff_badge),
+                            accentColor = Color(0xFFEAB308)
+                        )
+                    }
+                    if (!accountType.isNullOrBlank() && accountType != "standard") {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = scheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, scheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = accountType,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
                 if (username.isNotBlank()) {
                     Text(
                         text = "@$username",
@@ -678,94 +879,210 @@ private fun ProfileHeaderBannerAndIdentity(
                         color = scheme.onSurfaceVariant
                     )
                 }
-                if (!accountType.isNullOrBlank() && accountType != "standard") {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = scheme.surfaceContainerHigh
-                    ) {
-                        Text(
-                            text = accountType,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
-                }
             }
 
             if (!bio.isNullOrBlank()) {
                 Text(
                     text = bio,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurface
+                    color = scheme.onSurface.copy(alpha = 0.88f)
                 )
             }
+
+            GrowthLevelLine(
+                growthLevel = growthLevel,
+                growthName = growthName,
+                growthBadgePngUrl = growthBadgePngUrl,
+                allowNetworkImages = allowNetworkImages
+            )
 
             ReputationAndBadgesRow(
                 growthLevel = growthLevel,
                 growthName = growthName,
                 growthBadgePngUrl = growthBadgePngUrl,
-                staff = staff,
+                staff = false,
                 badges = badges,
-                allowNetworkImages = allowNetworkImages
+                allowNetworkImages = allowNetworkImages,
+                showGrowthInline = false
             )
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (!website.isNullOrBlank()) {
-                    AssistChip(
-                        onClick = { onOpenUrl(website) },
-                        leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        label = { Text(stringResource(R.string.profile_website)) }
-                    )
+            if (managedBoards.isNotEmpty() || managedTopics.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (managedBoards.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_managed_boards),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                            managedBoards.forEach { board ->
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = scheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                ) {
+                                    Text(
+                                        text = board,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = scheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (managedTopics.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_managed_topics),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                            managedTopics.forEach { topic ->
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = scheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                ) {
+                                    Text(
+                                        text = topic,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = scheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
+            }
+
+            // Metadata strip (GitHub · Website · RSS · Joined)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 if (!github.isNullOrBlank()) {
                     val ghUrl = if (github.startsWith("https://", ignoreCase = true)) {
                         github
                     } else {
                         "https://github.com/${github.trimStart('@')}"
                     }
-                    AssistChip(
-                        onClick = { onOpenUrl(ghUrl) },
-                        leadingIcon = { Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        label = { Text(stringResource(R.string.profile_github)) }
-                    )
+                    val ghDisplay = github.removePrefix("https://").removePrefix("http://").trimEnd('/')
+                    Row(
+                        modifier = Modifier.clickable { onOpenUrl(ghUrl) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Code,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = ghDisplay,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+
+                if (!website.isNullOrBlank()) {
+                    val siteDisplay = website.removePrefix("https://").removePrefix("http://").trimEnd('/')
+                    Row(
+                        modifier = Modifier.clickable { onOpenUrl(website) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Language,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = siteDisplay,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (rssUrl != null) {
+                    Row(
+                        modifier = Modifier.clickable { onOpenUrl(rssUrl) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.RssFeed,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.profile_rss),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 val parsedJoined = DateTimeUtils.parseRssOrIsoDate(createdAt).epochMillis
                 if (parsedJoined != null) {
-                    Text(
-                        text = stringResource(
-                            R.string.profile_joined,
-                            DateTimeUtils.formatDateOnlyLocal(parsedJoined)
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.CalendarToday,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.profile_joined,
+                                DateTimeUtils.formatDateOnlyLocal(parsedJoined)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
+            if (stats != null) {
+                val maskedLabel = stringResource(R.string.profile_stat_masked)
+                val followersValue = if (stats.followersMasked || stats.followers == null) {
+                    maskedLabel
+                } else {
+                    stats.followers.toString()
+                }
+                InlineTabularStatsRow(
+                    items = buildList {
+                        add(stringResource(R.string.profile_stat_following) to (stats.following?.toString() ?: "—"))
+                        add(stringResource(R.string.profile_stat_followers) to followersValue)
+                        add(stringResource(R.string.profile_stat_likes) to (stats.likesReceived?.toString() ?: "—"))
+                        if (stats.posts != null) {
+                            add(stringResource(R.string.profile_stat_posts) to stats.posts.toString())
+                        }
+                    }
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun OfficialStatsCard(stats: kg.fs.veylo.rss.domain.PublicStats) {
-    val maskedLabel = stringResource(R.string.profile_stat_masked)
-    val followersValue = if (stats.followersMasked || stats.followers == null) {
-        maskedLabel
-    } else {
-        stats.followers.toString()
-    }
-    StatsGlassCard(
-        title = stringResource(R.string.profile_official_stats),
-        items = listOf(
-            stringResource(R.string.profile_stat_posts) to (stats.posts?.toString() ?: "—"),
-            stringResource(R.string.profile_stat_followers) to followersValue,
-            stringResource(R.string.profile_stat_following) to (stats.following?.toString() ?: "—"),
-            stringResource(R.string.profile_stat_likes) to (stats.likesReceived?.toString() ?: "—")
-        )
-    )
 }

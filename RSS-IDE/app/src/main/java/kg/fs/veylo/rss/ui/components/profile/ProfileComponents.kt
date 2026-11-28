@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,18 +16,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,15 +34,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -68,32 +69,36 @@ fun UserAvatarWithEffect(
 ) {
     val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
+    val cornerRadius = (size * 0.20f).coerceIn(6.dp, 12.dp)
+    val outerShape = RoundedCornerShape(cornerRadius)
+    val innerShape = RoundedCornerShape((cornerRadius - 2.dp).coerceAtLeast(4.dp))
+
     val effectColor = if (glass.profileEffectsEnabled) {
         ColorUtils.parseSafeHexColor(avatarEffect?.color)
     } else {
         null
     }
 
-    val ringWidth = if (effectColor != null) 3.dp else 1.5.dp
-    val showAnimatedRing = effectColor != null &&
+    val ringWidth = if (effectColor != null) 2.dp else 1.dp
+    val pulseAlpha = if (
+        effectColor != null &&
         glass.profileEffectsEnabled &&
         !glass.reducedAnimations &&
         avatarEffect?.style.equals("marquee", ignoreCase = true)
-
-    val rotationAngle = if (showAnimatedRing) {
-        val transition = rememberInfiniteTransition(label = "avatarAurora")
-        val angle by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
+    ) {
+        val transition = rememberInfiniteTransition(label = "avatarShimmer")
+        val alpha by transition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 5200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
             ),
-            label = "auroraAngle"
+            label = "shimmerAlpha"
         )
-        angle
+        alpha
     } else {
-        0f
+        1f
     }
 
     Box(
@@ -104,25 +109,23 @@ fun UserAvatarWithEffect(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .rotate(rotationAngle)
                     .border(
                         width = ringWidth,
-                        brush = Brush.sweepGradient(
+                        brush = Brush.linearGradient(
                             colors = listOf(
-                                effectColor,
-                                scheme.tertiary,
-                                effectColor.copy(alpha = 0.45f),
-                                effectColor
+                                effectColor.copy(alpha = pulseAlpha),
+                                scheme.tertiary.copy(alpha = 0.75f * pulseAlpha),
+                                effectColor.copy(alpha = 0.85f * pulseAlpha)
                             )
                         ),
-                        shape = CircleShape
+                        shape = outerShape
                     )
             )
         } else {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+                    .border(1.dp, scheme.outlineVariant, outerShape)
             )
         }
 
@@ -132,14 +135,14 @@ fun UserAvatarWithEffect(
         Box(
             modifier = Modifier
                 .size(innerSize)
-                .clip(CircleShape)
-                .background(scheme.primaryContainer),
+                .clip(innerShape)
+                .background(scheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = initial,
                 style = MaterialTheme.typography.titleMedium,
-                color = scheme.onPrimaryContainer,
+                color = scheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
             if (!avatarUrl.isNullOrBlank() && allowNetworkImages) {
@@ -188,6 +191,92 @@ fun PersonalizedDisplayName(
     )
 }
 
+@Composable
+fun MinimalistMicroBadge(
+    label: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null
+) {
+    val glass = LocalGlassConfig.current
+    val bgAlpha = if (glass.isDark) 0.14f else 0.10f
+    val borderAlpha = if (glass.isDark) 0.45f else 0.35f
+    val textColor = ColorUtils.ensureReadableOnSurface(accentColor, glass.isDark)
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(4.dp),
+        color = accentColor.copy(alpha = bgAlpha),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = borderAlpha))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun GrowthLevelLine(
+    growthLevel: Int?,
+    growthName: String?,
+    growthBadgePngUrl: String?,
+    allowNetworkImages: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (growthLevel == null && growthName.isNullOrBlank()) return
+    val scheme = MaterialTheme.colorScheme
+    val label = when {
+        growthLevel != null && !growthName.isNullOrBlank() ->
+            stringResource(R.string.profile_level_format, growthLevel, growthName)
+        !growthName.isNullOrBlank() -> growthName
+        else -> "Lv. $growthLevel"
+    }
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!growthBadgePngUrl.isNullOrBlank() && allowNetworkImages) {
+            AsyncImage(
+                model = growthBadgePngUrl,
+                contentDescription = growthName,
+                modifier = Modifier.size(20.dp)
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.MilitaryTech,
+                contentDescription = null,
+                tint = Color(0xFFEAB308),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = scheme.onSurface
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReputationAndBadgesRow(
@@ -197,92 +286,125 @@ fun ReputationAndBadgesRow(
     staff: Boolean,
     badges: List<ProfileBadge>,
     allowNetworkImages: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showGrowthInline: Boolean = true
 ) {
     val scheme = MaterialTheme.colorScheme
-    if (growthLevel == null && growthName == null && !staff && badges.isEmpty()) return
+    val hasGrowth = showGrowthInline && (growthLevel != null || !growthName.isNullOrBlank())
+    if (!hasGrowth && !staff && badges.isEmpty()) return
+
+    val badgePalette = listOf(
+        Color(0xFFA855F7), // violet
+        Color(0xFFEAB308), // amber
+        Color(0xFF9CA3AF), // neutral slate
+        Color(0xFF10B981), // emerald
+        Color(0xFF38BDF8)  // sky
+    )
 
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (staff) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = scheme.tertiaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = null,
-                        tint = scheme.onTertiaryContainer,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.profile_staff_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onTertiaryContainer
-                    )
-                }
-            }
+            MinimalistMicroBadge(
+                label = stringResource(R.string.profile_staff_badge),
+                accentColor = Color(0xFFEAB308),
+                leadingIcon = Icons.Rounded.VerifiedUser
+            )
         }
 
-        if (growthLevel != null || !growthName.isNullOrBlank()) {
+        if (hasGrowth) {
             val label = when {
                 growthLevel != null && !growthName.isNullOrBlank() ->
                     stringResource(R.string.profile_level_format, growthLevel, growthName)
                 !growthName.isNullOrBlank() -> growthName
                 else -> "Lv. $growthLevel"
             }
-            AssistChip(
-                onClick = {},
-                enabled = false,
-                leadingIcon = {
+            Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = scheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, scheme.outlineVariant)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     if (!growthBadgePngUrl.isNullOrBlank() && allowNetworkImages) {
                         AsyncImage(
                             model = growthBadgePngUrl,
                             contentDescription = growthName,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.MilitaryTech,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
-                },
-                label = {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurface
                     )
                 }
-            )
+            }
         }
 
-        badges.forEach { badge ->
+        badges.forEachIndexed { idx, badge ->
             val label = if (!badge.text.isNullOrBlank()) {
                 "${badge.name} · ${badge.text}"
             } else {
                 badge.name
             }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = scheme.secondaryContainer
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
+            val parsedBadgeColor = ColorUtils.parseSafeHexColor(badge.style)
+            val accent = parsedBadgeColor ?: badgePalette[idx % badgePalette.size]
+            MinimalistMicroBadge(
+                label = label,
+                accentColor = accent
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InlineTabularStatsRow(
+    items: List<Pair<String, String>>,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        items.forEach { (label, value) ->
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface
+                        )
+                    ) {
+                        append(value)
+                    }
+                    append(" ")
+                    withStyle(
+                        SpanStyle(
+                            fontWeight = FontWeight.Normal,
+                            color = scheme.onSurfaceVariant
+                        )
+                    ) {
+                        append(label)
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
@@ -293,16 +415,17 @@ fun StatsGlassCard(
     items: List<Pair<String, String>>,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(10.dp),
         contentPadding = PaddingValues(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -311,17 +434,18 @@ fun StatsGlassCard(
                 items.forEach { (label, value) ->
                     Column(
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.Start
                     ) {
                         Text(
                             text = value,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface
                         )
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

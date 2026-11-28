@@ -35,7 +35,7 @@ enum class CacheRetention(val days: Int?) {
 
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColors: Boolean = true,
+    val dynamicColors: Boolean = false,
     val glassEnabled: Boolean = true,
     val glassIntensity: GlassIntensity = GlassIntensity.MEDIUM,
     val reducedAnimations: Boolean = false,

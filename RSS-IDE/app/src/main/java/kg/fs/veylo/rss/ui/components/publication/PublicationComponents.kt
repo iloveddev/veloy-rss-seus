@@ -1,6 +1,7 @@
 package kg.fs.veylo.rss.ui.components.publication
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,15 +25,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,162 +91,195 @@ fun ThreadsPublicationItem(
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .animateContentSize()
     ) {
+        // Editorial header: squircle avatar + author name + @handle + timestamp
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             UserAvatarWithEffect(
                 avatarUrl = publication.authorAvatarUrl,
                 displayName = publication.authorDisplayName,
-                size = 42.dp,
+                size = 38.dp,
                 allowNetworkImages = allowNetworkImages,
                 modifier = Modifier.clickable { onOpenAuthor(publication.sourceUsername) }
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onOpenAuthor(publication.sourceUsername) }
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onOpenAuthor(publication.sourceUsername) },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PersonalizedDisplayName(
-                            displayName = publication.authorDisplayName,
-                            namePerk = publication.authorNamePerk,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "@${publication.sourceUsername}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (!publication.isRead) {
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(scheme.primary)
-                        )
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = timeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant
+                    PersonalizedDisplayName(
+                        displayName = publication.authorDisplayName,
+                        namePerk = publication.authorNamePerk,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = publication.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                val previewBlocks = if (expanded) publication.blocks else publication.blocks.take(3)
-                if (previewBlocks.isNotEmpty()) {
-                    SanitizedContentRenderer(
-                        blocks = previewBlocks,
-                        allowNetworkImages = allowNetworkImages,
-                        onOpenUrl = onOpenOriginal,
-                        compactMode = !expanded
-                    )
-                } else if (publication.summary.isNotBlank()) {
-                    Text(
-                        text = publication.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = if (expanded) Int.MAX_VALUE else 4,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                val isExpandable = publication.blocks.size > 3 || publication.summary.length > 200
-                if (isExpandable) {
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TextButton(onClick = { expanded = !expanded }) {
+                    if (!publication.authorGrowthName.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = scheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, scheme.outlineVariant)
+                        ) {
                             Text(
-                                text = if (expanded) {
-                                    stringResource(R.string.feed_read_less)
-                                } else {
-                                    stringResource(R.string.feed_read_more)
-                                }
+                                text = publication.authorGrowthName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                             )
                         }
-                        TextButton(onClick = { onOpenDetail(publication.publicationId) }) {
-                            Text(stringResource(R.string.feed_open_detail))
-                        }
                     }
-                }
-
-                if (publication.categories.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        publication.categories.take(4).forEach { cat ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = scheme.surfaceContainerHigh
-                            ) {
-                                Text(
-                                    text = "#$cat",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    IconButton(onClick = { onShare(publication) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = stringResource(R.string.action_share),
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
+                    if (!publication.isRead) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(scheme.onSurface)
                         )
                     }
-                    IconButton(onClick = { onOpenOriginal(publication.canonicalUrl) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = stringResource(R.string.action_open_original),
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "@${publication.sourceUsername}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "·",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            text = publication.title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = scheme.onSurface
+        )
+
+        Spacer(Modifier.height(6.dp))
+
+        val previewBlocks = if (expanded) publication.blocks else publication.blocks.take(3)
+        if (previewBlocks.isNotEmpty()) {
+            SanitizedContentRenderer(
+                blocks = previewBlocks,
+                allowNetworkImages = allowNetworkImages,
+                onOpenUrl = onOpenOriginal,
+                compactMode = !expanded
+            )
+        } else if (publication.summary.isNotBlank()) {
+            Text(
+                text = publication.summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        val isExpandable = publication.blocks.size > 3 || publication.summary.length > 200
+        if (isExpandable) {
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (expanded) {
+                        stringResource(R.string.feed_read_less)
+                    } else {
+                        stringResource(R.string.feed_read_more)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurface,
+                    modifier = Modifier.clickable { expanded = !expanded }
+                )
+                Text(
+                    text = stringResource(R.string.feed_open_detail),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { onOpenDetail(publication.publicationId) }
+                )
+            }
+        }
+
+        if (publication.categories.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                publication.categories.take(4).forEach { cat ->
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = scheme.surfaceContainer,
+                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = "#$cat",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
                 }
             }
         }
+
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            IconButton(
+                onClick = { onShare(publication) },
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = stringResource(R.string.action_share),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+                onClick = { onOpenOriginal(publication.canonicalUrl) },
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = stringResource(R.string.action_open_original),
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
     }
     HorizontalDivider(
-        thickness = 0.6.dp,
-        color = scheme.outlineVariant.copy(alpha = 0.45f)
+        thickness = 1.dp,
+        color = scheme.outlineVariant
     )
 }
 
@@ -270,19 +301,18 @@ fun SanitizedContentRenderer(
         blocks.forEach { block ->
             when (block) {
                 is ContentBlock.Paragraph -> {
-                    val annotated = buildStyledAnnotatedString(block, scheme.primary, onOpenUrl)
+                    val annotated = buildStyledAnnotatedString(block, scheme.tertiary, onOpenUrl)
                     Text(
                         text = annotated,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = scheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface.copy(alpha = 0.90f),
                         maxLines = if (compactMode) 6 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 is ContentBlock.Heading -> {
                     val style = when (block.level) {
-                        1, 2 -> MaterialTheme.typography.titleLarge
-                        3 -> MaterialTheme.typography.titleMedium
+                        1, 2 -> MaterialTheme.typography.titleMedium
                         else -> MaterialTheme.typography.titleSmall
                     }
                     Text(
@@ -293,32 +323,34 @@ fun SanitizedContentRenderer(
                 }
                 is ContentBlock.Blockquote -> {
                     val asPara = ContentBlock.Paragraph(block.text, block.styles, block.links)
-                    val annotated = buildStyledAnnotatedString(asPara, scheme.primary, onOpenUrl)
+                    val annotated = buildStyledAnnotatedString(asPara, scheme.tertiary, onOpenUrl)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(scheme.surfaceContainerLow)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(scheme.surfaceContainer)
+                            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(6.dp))
                             .padding(vertical = 8.dp, horizontal = 10.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(3.dp)
-                                .height(24.dp)
-                                .background(scheme.primary, RoundedCornerShape(2.dp))
+                                .width(2.dp)
+                                .height(20.dp)
+                                .background(scheme.onSurfaceVariant, RoundedCornerShape(1.dp))
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = annotated,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                            style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                             color = scheme.onSurfaceVariant
                         )
                     }
                 }
                 is ContentBlock.CodeBlock -> {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = scheme.surfaceContainerHighest,
+                        shape = RoundedCornerShape(8.dp),
+                        color = scheme.surfaceContainer,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -327,7 +359,7 @@ fun SanitizedContentRenderer(
                             color = scheme.onSurface,
                             modifier = Modifier
                                 .horizontalScroll(rememberScrollState())
-                                .padding(12.dp)
+                                .padding(10.dp)
                         )
                     }
                 }
@@ -339,12 +371,12 @@ fun SanitizedContentRenderer(
                                 Text(
                                     text = prefix,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.primary
+                                    color = scheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = buildStyledAnnotatedString(item, scheme.primary, onOpenUrl),
+                                    text = buildStyledAnnotatedString(item, scheme.tertiary, onOpenUrl),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.onSurface
+                                    color = scheme.onSurface.copy(alpha = 0.90f)
                                 )
                             }
                         }
@@ -362,8 +394,9 @@ fun SanitizedContentRenderer(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(scheme.surfaceContainerHigh)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
+                                .background(scheme.surfaceContainer)
                                 .clickable { onOpenUrl(block.url) }
                         )
                     }
@@ -372,14 +405,14 @@ fun SanitizedContentRenderer(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
                             .horizontalScroll(rememberScrollState())
                     ) {
                         if (block.headers.isNotEmpty()) {
                             Row(
                                 modifier = Modifier
-                                    .background(scheme.surfaceContainerHigh)
+                                    .background(scheme.surfaceContainer)
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
@@ -409,7 +442,7 @@ fun SanitizedContentRenderer(
                     }
                 }
                 ContentBlock.Divider -> {
-                    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f))
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                 }
                 is ContentBlock.LinkCard -> {
                     LinkCardView(
@@ -436,16 +469,17 @@ private fun LinkCardView(
     onOpenUrl: (String) -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Card(
+    Surface(
         onClick = { onOpenUrl(card.targetUrl) },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+        shape = RoundedCornerShape(8.dp),
+        color = scheme.surfaceContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (!card.thumbnailUrl.isNullOrBlank() && allowNetworkImages) {
@@ -454,10 +488,10 @@ private fun LinkCardView(
                     contentDescription = card.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(6.dp))
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -478,8 +512,8 @@ private fun LinkCardView(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                 contentDescription = null,
-                tint = scheme.primary,
-                modifier = Modifier.size(18.dp)
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
         }
     }
@@ -492,12 +526,13 @@ private fun RestrictedNoticeCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = scheme.secondaryContainer.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(8.dp),
+        color = scheme.surfaceContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
@@ -507,24 +542,27 @@ private fun RestrictedNoticeCard(
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
-                    tint = scheme.onSecondaryContainer,
-                    modifier = Modifier.size(18.dp)
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = stringResource(R.string.feed_restricted_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = scheme.onSecondaryContainer
+                    color = scheme.onSurface
                 )
             }
             Text(
                 text = notice.message.ifBlank { stringResource(R.string.feed_restricted_body) },
                 style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSecondaryContainer
+                color = scheme.onSurfaceVariant
             )
             notice.originalPostUrl?.let { url ->
-                TextButton(onClick = { onOpenUrl(url) }) {
-                    Text(stringResource(R.string.action_open_original))
-                }
+                Text(
+                    text = stringResource(R.string.action_open_original),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurface,
+                    modifier = Modifier.clickable { onOpenUrl(url) }
+                )
             }
         }
     }

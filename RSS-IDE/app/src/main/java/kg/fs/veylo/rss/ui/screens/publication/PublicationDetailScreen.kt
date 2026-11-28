@@ -1,5 +1,7 @@
 package kg.fs.veylo.rss.ui.screens.publication
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,17 +63,26 @@ fun PublicationDetailScreen(
     onShare: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
+
     LaunchedEffect(publication?.publicationId) {
         if (publication != null && !publication.isRead) {
             onMarkRead(true)
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
                 }
             },
             title = {
@@ -101,7 +112,10 @@ fun PublicationDetailScreen(
                         Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.action_share))
                     }
                     IconButton(onClick = { onOpenOriginalUrl(publication.canonicalUrl) }) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = stringResource(R.string.action_open_original))
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = stringResource(R.string.action_open_original)
+                        )
                     }
                 }
             }
@@ -114,7 +128,6 @@ fun PublicationDetailScreen(
                 body = ""
             )
         } else {
-            val scheme = MaterialTheme.colorScheme
             val fullDate = when (publication.dateValidity) {
                 DateValidity.EXACT -> DateTimeUtils.formatFullLocal(publication.publishedAtMillis)
                 DateValidity.APPROXIMATE -> "${stringResource(R.string.feed_date_approximate)}: ${DateTimeUtils.formatFullLocal(publication.publishedAtMillis)}"
@@ -126,7 +139,7 @@ fun PublicationDetailScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
@@ -138,7 +151,7 @@ fun PublicationDetailScreen(
                     UserAvatarWithEffect(
                         avatarUrl = publication.authorAvatarUrl,
                         displayName = publication.authorDisplayName,
-                        size = 48.dp,
+                        size = 44.dp,
                         allowNetworkImages = allowNetworkImages
                     )
                     Spacer(Modifier.width(12.dp))
@@ -159,7 +172,8 @@ fun PublicationDetailScreen(
                 Text(
                     text = publication.title,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface
                 )
 
                 Text(
@@ -168,7 +182,7 @@ fun PublicationDetailScreen(
                     color = scheme.onSurfaceVariant
                 )
 
-                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
 
                 if (publication.blocks.isNotEmpty()) {
                     SanitizedContentRenderer(
@@ -180,7 +194,8 @@ fun PublicationDetailScreen(
                 } else if (publication.summary.isNotBlank()) {
                     Text(
                         text = publication.summary,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = scheme.onSurface
                     )
                 }
 
@@ -188,22 +203,24 @@ fun PublicationDetailScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = stringResource(R.string.publication_categories),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = scheme.onSurfaceVariant
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             publication.categories.forEach { cat ->
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = scheme.surfaceContainerHigh
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = scheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, scheme.outlineVariant)
                                 ) {
                                     Text(
                                         text = "#$cat",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = scheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
@@ -211,7 +228,7 @@ fun PublicationDetailScreen(
                     }
                 }
 
-                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -219,18 +236,33 @@ fun PublicationDetailScreen(
                 ) {
                     Button(
                         onClick = { onOpenOriginalUrl(publication.canonicalUrl) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(vertical = 12.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                        contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.publication_source_link))
                     }
                     OutlinedButton(
                         onClick = { onShare(publication) },
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.height(44.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.action_share),
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 

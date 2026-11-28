@@ -1,5 +1,6 @@
 package kg.fs.veylo.rss.ui.screens.feed
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,9 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -68,11 +67,16 @@ fun FeedScreen(
     onSharePublication: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RssIdeLogo(size = 28.dp)
+                    RssIdeLogo(size = 26.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.feed_title),
@@ -86,7 +90,10 @@ fun FeedScreen(
                     BadgedBox(
                         badge = {
                             if (unreadNotificationsCount > 0) {
-                                Badge {
+                                Badge(
+                                    containerColor = scheme.onSurface,
+                                    contentColor = scheme.background
+                                ) {
                                     Text(
                                         text = unreadNotificationsCount.coerceAtMost(99).toString()
                                     )
@@ -114,7 +121,7 @@ fun FeedScreen(
                     UserAvatarWithEffect(
                         avatarUrl = currentAccount?.avatarUrl,
                         displayName = currentAccount?.displayName ?: "G",
-                        size = 32.dp,
+                        size = 30.dp,
                         allowNetworkImages = allowNetworkImages
                     )
                 }
@@ -139,7 +146,7 @@ fun FeedScreen(
                 publications.isEmpty() -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 112.dp),
+                        contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
                         item {
@@ -159,7 +166,7 @@ fun FeedScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 112.dp)
+                        contentPadding = PaddingValues(bottom = 96.dp)
                     ) {
                         items(
                             items = publications,

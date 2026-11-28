@@ -1,11 +1,6 @@
 package kg.fs.veylo.rss.ui.screens.onboarding
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,17 +27,15 @@ import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.ui.components.common.RssIdeLogo
 import kg.fs.veylo.rss.ui.theme.GlassSurface
-import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 
 @Composable
 fun OnboardingScreen(
@@ -64,66 +56,19 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val glass = LocalGlassConfig.current
-
-    val drift = if (glass.reducedAnimations) {
-        0.5f
-    } else {
-        val transition = rememberInfiniteTransition(label = "onboardingOrbs")
-        val anim by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 7000),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "orbDrift"
-        )
-        anim
-    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(scheme.background)
     ) {
-        // Animated glass-inspired ambient background
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        scheme.primary.copy(alpha = 0.24f),
-                        scheme.primary.copy(alpha = 0f)
-                    ),
-                    center = Offset(w * (0.2f + drift * 0.2f), h * 0.18f),
-                    radius = w * 0.72f
-                ),
-                center = Offset(w * (0.2f + drift * 0.2f), h * 0.18f),
-                radius = w * 0.72f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        scheme.tertiary.copy(alpha = 0.20f),
-                        scheme.tertiary.copy(alpha = 0f)
-                    ),
-                    center = Offset(w * (0.85f - drift * 0.2f), h * 0.78f),
-                    radius = w * 0.68f
-                ),
-                center = Offset(w * (0.85f - drift * 0.2f), h * 0.78f),
-                radius = w * 0.68f
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -131,19 +76,20 @@ fun OnboardingScreen(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                RssIdeLogo(size = 84.dp)
+                RssIdeLogo(size = 72.dp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onBackground
                 )
                 Text(
                     text = stringResource(R.string.developer_name),
                     style = MaterialTheme.typography.labelLarge,
-                    color = scheme.primary
+                    color = scheme.onSurfaceVariant
                 )
                 Text(
                     text = stringResource(R.string.onboarding_subtitle),
@@ -153,27 +99,29 @@ fun OnboardingScreen(
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(24.dp))
 
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
-                elevated = true,
-                contentPadding = PaddingValues(18.dp)
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(0.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     OnboardingBullet(
                         icon = Icons.Rounded.Public,
                         text = stringResource(R.string.onboarding_bullet_public)
                     )
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                     OnboardingBullet(
                         icon = Icons.Rounded.RssFeed,
                         text = stringResource(R.string.onboarding_bullet_local)
                     )
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                     OnboardingBullet(
                         icon = Icons.Rounded.Visibility,
                         text = stringResource(R.string.onboarding_bullet_readonly)
                     )
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                     OnboardingBullet(
                         icon = Icons.Rounded.Lock,
                         text = stringResource(R.string.onboarding_bullet_optional)
@@ -200,22 +148,26 @@ fun OnboardingScreen(
                 Button(
                     onClick = onContinueWithSeus,
                     enabled = !isAuthInProgress,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(48.dp)
                 ) {
                     if (isAuthInProgress) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = scheme.onPrimary
                         )
                         Spacer(Modifier.size(10.dp))
                         Text(stringResource(R.string.onboarding_auth_in_progress))
                     } else {
-                        Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null)
-                        Spacer(Modifier.size(10.dp))
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Login,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.size(8.dp))
                         Text(stringResource(R.string.onboarding_continue_seus))
                     }
                 }
@@ -223,14 +175,23 @@ fun OnboardingScreen(
                 OutlinedButton(
                     onClick = onContinueAsGuest,
                     enabled = !isAuthInProgress,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(48.dp)
                 ) {
-                    Icon(Icons.Rounded.PersonOutline, contentDescription = null)
-                    Spacer(Modifier.size(10.dp))
-                    Text(stringResource(R.string.onboarding_continue_guest))
+                    Icon(
+                        Icons.Rounded.PersonOutline,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(R.string.onboarding_continue_guest),
+                        color = scheme.onSurface
+                    )
                 }
 
                 Row(
@@ -238,14 +199,20 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onOpenPrivacy) {
-                        Text(stringResource(R.string.onboarding_privacy))
+                        Text(
+                            text = stringResource(R.string.onboarding_privacy),
+                            color = scheme.onSurfaceVariant
+                        )
                     }
                     Text(
                         text = "·",
                         color = scheme.onSurfaceVariant
                     )
                     TextButton(onClick = onOpenTerms) {
-                        Text(stringResource(R.string.onboarding_terms))
+                        Text(
+                            text = stringResource(R.string.onboarding_terms),
+                            color = scheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -258,23 +225,26 @@ private fun OnboardingBullet(
     icon: ImageVector,
     text: String
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = scheme.onSurfaceVariant,
             modifier = Modifier
                 .padding(top = 2.dp)
-                .size(20.dp)
+                .size(18.dp)
         )
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = scheme.onSurface
         )
     }
 }

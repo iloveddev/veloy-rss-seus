@@ -1,5 +1,7 @@
 package kg.fs.veylo.rss.ui.screens.following
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,7 @@ import kg.fs.veylo.rss.domain.FeedStatus
 import kg.fs.veylo.rss.domain.SubscriptionItem
 import kg.fs.veylo.rss.ui.components.common.EmptyOrErrorState
 import kg.fs.veylo.rss.ui.components.common.OfflineStatusBanner
+import kg.fs.veylo.rss.ui.components.profile.MinimalistMicroBadge
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 
@@ -77,12 +80,17 @@ fun FollowingScreen(
     onUnfollow: (Long, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     val activeSubs = subscriptions.filter { !it.archived }
     val archivedSubs = subscriptions.filter { it.archived }
     var rssUrlDialogTarget by remember { mutableStateOf<SubscriptionItem?>(null) }
     var unfollowDialogTarget by remember { mutableStateOf<SubscriptionItem?>(null) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             title = {
                 Text(
@@ -106,7 +114,7 @@ fun FollowingScreen(
         if (subscriptions.isEmpty()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 112.dp),
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.Center
             ) {
                 item {
@@ -125,7 +133,7 @@ fun FollowingScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 112.dp)
+                contentPadding = PaddingValues(bottom = 96.dp)
             ) {
                 items(
                     items = activeSubs,
@@ -145,8 +153,8 @@ fun FollowingScreen(
                         onRequestUnfollow = { unfollowDialogTarget = item }
                     )
                     HorizontalDivider(
-                        thickness = 0.6.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant
                     )
                 }
 
@@ -154,8 +162,8 @@ fun FollowingScreen(
                     item {
                         Text(
                             text = stringResource(R.string.following_archived_section),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                     }
@@ -175,8 +183,8 @@ fun FollowingScreen(
                             onRequestUnfollow = { onUnfollow(item.subscriptionId, false) }
                         )
                         HorizontalDivider(
-                            thickness = 0.6.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            thickness = 1.dp,
+                            color = scheme.outlineVariant
                         )
                     }
                 }
@@ -187,6 +195,8 @@ fun FollowingScreen(
     rssUrlDialogTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { rssUrlDialogTarget = null },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_rss_dialog_title)) },
             text = {
                 Text(
@@ -199,7 +209,8 @@ fun FollowingScreen(
                     onClick = {
                         onCopyRssUrl(target.rssUrl)
                         rssUrlDialogTarget = null
-                    }
+                    },
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
@@ -217,6 +228,8 @@ fun FollowingScreen(
     unfollowDialogTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { unfollowDialogTarget = null },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_unfollow_title, target.username)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -227,12 +240,13 @@ fun FollowingScreen(
                 }
             },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             onUnfollow(target.subscriptionId, true)
                             unfollowDialogTarget = null
                         },
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_archive))
@@ -242,9 +256,9 @@ fun FollowingScreen(
                             onUnfollow(target.subscriptionId, false)
                             unfollowDialogTarget = null
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_delete))
@@ -282,15 +296,10 @@ private fun SubscriptionRow(
         FeedStatus.ERROR -> stringResource(R.string.following_status_error)
         FeedStatus.ARCHIVED -> stringResource(R.string.following_archived_badge)
     }
-    val statusColor = when (item.feedStatus) {
-        FeedStatus.HEALTHY -> scheme.primaryContainer
-        FeedStatus.ARCHIVED -> scheme.surfaceContainerHigh
-        FeedStatus.UNAVAILABLE, FeedStatus.ERROR -> scheme.errorContainer
-    }
-    val statusTextColor = when (item.feedStatus) {
-        FeedStatus.HEALTHY -> scheme.onPrimaryContainer
-        FeedStatus.ARCHIVED -> scheme.onSurfaceVariant
-        FeedStatus.UNAVAILABLE, FeedStatus.ERROR -> scheme.onErrorContainer
+    val statusAccent = when (item.feedStatus) {
+        FeedStatus.HEALTHY -> Color(0xFF10B981)
+        FeedStatus.ARCHIVED -> Color(0xFF9CA3AF)
+        FeedStatus.UNAVAILABLE, FeedStatus.ERROR -> Color(0xFFF87171)
     }
 
     val lastSyncLabel = if (item.lastSuccessfulSync != null) {
@@ -312,7 +321,7 @@ private fun SubscriptionRow(
         UserAvatarWithEffect(
             avatarUrl = item.avatarUrl,
             displayName = item.displayName,
-            size = 46.dp,
+            size = 44.dp,
             allowNetworkImages = allowNetworkImages
         )
         Spacer(Modifier.width(12.dp))
@@ -323,22 +332,15 @@ private fun SubscriptionRow(
             ) {
                 Text(
                     text = item.displayName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = statusColor
-                ) {
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusTextColor,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                }
+                MinimalistMicroBadge(
+                    label = statusLabel,
+                    accentColor = statusAccent
+                )
             }
             Text(
                 text = "@${item.username}",
@@ -348,7 +350,7 @@ private fun SubscriptionRow(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "${stringResource(R.string.following_posts_count, item.cachedPublicationCount)} · $lastSyncLabel",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant
             )
             if (!item.archived) {
@@ -364,7 +366,7 @@ private fun SubscriptionRow(
                             Icons.Rounded.NotificationsOff
                         },
                         contentDescription = null,
-                        tint = if (item.notificationsEnabled) scheme.primary else scheme.onSurfaceVariant,
+                        tint = if (item.notificationsEnabled) scheme.onSurface else scheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -374,6 +376,7 @@ private fun SubscriptionRow(
                             stringResource(R.string.following_notifications_off)
                         },
                         style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                     Switch(

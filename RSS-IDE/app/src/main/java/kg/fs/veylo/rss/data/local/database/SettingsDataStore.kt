@@ -53,7 +53,7 @@ class SettingsDataStore(
     val settingsFlow: Flow<UserSettings> = store.data.map { prefs ->
         UserSettings(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            dynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: true,
+            dynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: false,
             glassEnabled = prefs[Keys.GLASS_ENABLED] ?: true,
             glassIntensity = prefs[Keys.GLASS_INTENSITY]?.let { runCatching { GlassIntensity.valueOf(it) }.getOrNull() } ?: GlassIntensity.MEDIUM,
             reducedAnimations = prefs[Keys.REDUCED_ANIMATIONS] ?: false,

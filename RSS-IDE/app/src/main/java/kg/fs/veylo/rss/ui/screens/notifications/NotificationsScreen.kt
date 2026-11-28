@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -59,13 +59,21 @@ fun NotificationsScreen(
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     var showClearDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(scheme.background)
+    ) {
         GlassTopAppBar(
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
                 }
             },
             title = {
@@ -78,10 +86,16 @@ fun NotificationsScreen(
             actions = {
                 if (notifications.isNotEmpty()) {
                     IconButton(onClick = onMarkAllRead) {
-                        Icon(Icons.Rounded.DoneAll, contentDescription = stringResource(R.string.notifications_mark_all_read))
+                        Icon(
+                            Icons.Rounded.DoneAll,
+                            contentDescription = stringResource(R.string.notifications_mark_all_read)
+                        )
                     }
                     IconButton(onClick = { showClearDialog = true }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.notifications_clear_history))
+                        Icon(
+                            Icons.Rounded.DeleteSweep,
+                            contentDescription = stringResource(R.string.notifications_clear_history)
+                        )
                     }
                 }
             }
@@ -117,8 +131,8 @@ fun NotificationsScreen(
                         onClick = { onOpenPublication(item) }
                     )
                     HorizontalDivider(
-                        thickness = 0.6.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant
                     )
                 }
             }
@@ -128,6 +142,8 @@ fun NotificationsScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.notifications_clear_history)) },
             text = { Text(stringResource(R.string.notifications_clear_confirm_body)) },
             confirmButton = {
@@ -135,7 +151,8 @@ fun NotificationsScreen(
                     onClick = {
                         showClearDialog = false
                         onClearHistory()
-                    }
+                    },
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(stringResource(R.string.action_confirm))
                 }
@@ -161,7 +178,7 @@ private fun NotificationHistoryRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .background(
-                if (item.isRead) scheme.surface else scheme.primaryContainer.copy(alpha = 0.14f)
+                if (item.isRead) scheme.background else scheme.surfaceContainerLow
             )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -169,7 +186,7 @@ private fun NotificationHistoryRow(
         UserAvatarWithEffect(
             avatarUrl = item.authorAvatarUrl,
             displayName = item.authorDisplayName,
-            size = 42.dp,
+            size = 40.dp,
             allowNetworkImages = allowNetworkImages
         )
         Spacer(Modifier.width(12.dp))
@@ -180,13 +197,14 @@ private fun NotificationHistoryRow(
             Text(
                 text = "@${item.sourceUsername} · ${item.authorDisplayName}",
                 style = MaterialTheme.typography.labelMedium,
-                color = scheme.primary,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = item.publicationTitle,
                 style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurface,
                 fontWeight = if (item.isRead) FontWeight.Normal else FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -204,9 +222,9 @@ private fun NotificationHistoryRow(
             Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(scheme.primary)
+                    .size(7.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(scheme.onSurface)
             )
         }
     }

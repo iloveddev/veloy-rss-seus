@@ -1,7 +1,10 @@
 package kg.fs.veylo.rss.ui.screens.explore
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,10 +30,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,7 +61,6 @@ import kg.fs.veylo.rss.ui.components.common.localizedErrorMessage
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.ReputationAndBadgesRow
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
-import kg.fs.veylo.rss.ui.theme.GlassSurface
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -85,20 +85,22 @@ fun ExploreScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(scheme.background)
             .statusBarsPadding()
     ) {
-        // Glass Search Header
+        // Minimalist bordered Search Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GlassSurface(
+            Surface(
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(28.dp),
-                elevated = true
+                shape = RoundedCornerShape(8.dp),
+                color = scheme.surfaceContainer,
+                border = BorderStroke(1.dp, scheme.outlineVariant)
             ) {
                 TextField(
                     value = state.query,
@@ -107,19 +109,26 @@ fun ExploreScreen(
                     placeholder = {
                         Text(
                             text = stringResource(R.string.explore_search_hint),
+                            color = scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = null)
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     },
                     trailingIcon = {
                         if (state.query.isNotEmpty()) {
                             IconButton(onClick = onClearQuery) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.explore_clear_search)
+                                    contentDescription = stringResource(R.string.explore_clear_search),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -136,15 +145,19 @@ fun ExploreScreen(
                 )
             }
 
-            GlassSurface(
-                shape = RoundedCornerShape(20.dp),
-                elevated = true
+            Surface(
+                onClick = onOpenManualSubscribe,
+                shape = RoundedCornerShape(8.dp),
+                color = scheme.surfaceContainer,
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                modifier = Modifier.size(52.dp)
             ) {
-                IconButton(onClick = onOpenManualSubscribe) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.AddLink,
                         contentDescription = stringResource(R.string.action_add_manual),
-                        tint = scheme.primary
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -157,17 +170,19 @@ fun ExploreScreen(
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .padding(end = 22.dp, bottom = 4.dp)
+                    .padding(end = 18.dp, bottom = 4.dp)
             )
         }
+
+        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
 
         OfflineStatusBanner(isOnline = isOnline)
 
         if (state.isSearching) {
             LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                modifier = Modifier.fillMaxWidth(),
+                color = scheme.onSurface,
+                trackColor = scheme.outlineVariant
             )
         }
 
@@ -190,7 +205,7 @@ fun ExploreScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 112.dp)
+            contentPadding = PaddingValues(bottom = 96.dp)
         ) {
             if (!state.hasExecutedSearch && state.query.isBlank()) {
                 if (state.searchHistory.isNotEmpty()) {
@@ -198,17 +213,20 @@ fun ExploreScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 8.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = stringResource(R.string.explore_history_title),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.labelLarge,
                                 color = scheme.onSurfaceVariant
                             )
                             TextButton(onClick = onClearAllHistory) {
-                                Text(stringResource(R.string.explore_clear_history))
+                                Text(
+                                    text = stringResource(R.string.explore_clear_history),
+                                    color = scheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -221,26 +239,38 @@ fun ExploreScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             state.searchHistory.forEach { term ->
-                                AssistChip(
+                                Surface(
                                     onClick = { onSubmitSearch(term) },
-                                    leadingIcon = {
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = scheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         Icon(
                                             Icons.Rounded.History,
                                             contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
+                                            tint = scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(14.dp)
                                         )
-                                    },
-                                    trailingIcon = {
+                                        Text(
+                                            text = term,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = scheme.onSurface
+                                        )
                                         Icon(
                                             Icons.Rounded.Close,
                                             contentDescription = null,
+                                            tint = scheme.onSurfaceVariant,
                                             modifier = Modifier
-                                                .size(16.dp)
+                                                .size(14.dp)
                                                 .clickable { onDeleteHistoryItem(term) }
                                         )
-                                    },
-                                    label = { Text(term) }
-                                )
+                                    }
+                                }
                             }
                         }
                     }
@@ -278,8 +308,8 @@ fun ExploreScreen(
                         onManageFollowing = onOpenFollowingTab
                     )
                     HorizontalDivider(
-                        thickness = 0.6.dp,
-                        color = scheme.outlineVariant.copy(alpha = 0.45f)
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant
                     )
                 }
             }
@@ -308,7 +338,7 @@ private fun ExploreUserRow(
         UserAvatarWithEffect(
             avatarUrl = card?.avatarUrl,
             displayName = user.displayName,
-            size = 48.dp,
+            size = 44.dp,
             avatarEffect = card?.avatarEffect,
             allowNetworkImages = allowNetworkImages
         )
@@ -321,19 +351,20 @@ private fun ExploreUserRow(
                 PersonalizedDisplayName(
                     displayName = user.displayName,
                     namePerk = card?.namePerk,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (user.isFederatedGhost) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = scheme.secondaryContainer
+                        shape = RoundedCornerShape(4.dp),
+                        color = scheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, scheme.outlineVariant)
                     ) {
                         Text(
                             text = stringResource(R.string.explore_ghost_badge),
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -350,7 +381,7 @@ private fun ExploreUserRow(
                 Text(
                     text = card!!.bio!!,
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurface,
+                    color = scheme.onSurface.copy(alpha = 0.85f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -371,26 +402,43 @@ private fun ExploreUserRow(
 
         Spacer(Modifier.width(10.dp))
         if (user.isLocallyFollowing) {
-            FilledTonalButton(
+            Surface(
                 onClick = onManageFollowing,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                shape = RoundedCornerShape(8.dp),
+                color = scheme.surfaceContainer,
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                modifier = Modifier.height(34.dp)
             ) {
-                Text(stringResource(R.string.action_following))
+                Box(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_following),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurface
+                    )
+                }
             }
         } else {
             Button(
                 onClick = onFollow,
                 enabled = !user.isSubscribing,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = Modifier.height(34.dp)
             ) {
                 if (user.isSubscribing) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
                         color = scheme.onPrimary
                     )
                 } else {
-                    Text(stringResource(R.string.action_follow))
+                    Text(
+                        text = stringResource(R.string.action_follow),
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
         }

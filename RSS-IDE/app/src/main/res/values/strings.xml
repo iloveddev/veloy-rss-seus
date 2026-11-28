@@ -128,10 +128,12 @@
     <string name="profile_joined">Joined %1$s</string>
     <string name="profile_website">Website</string>
     <string name="profile_github">GitHub</string>
+    <string name="profile_rss">RSS</string>
+    <string name="profile_tab_overview">Overview</string>
     <string name="profile_cached_posts_title">Cached RSS publications</string>
     <string name="profile_no_cached_posts">No cached RSS publications for @%1$s yet.</string>
-    <string name="profile_managed_boards">Managed boards</string>
-    <string name="profile_managed_topics">Managed topics</string>
+    <string name="profile_managed_boards">Boards managed</string>
+    <string name="profile_managed_topics">Topics managed</string>
     <string name="profile_import_guest_title">Import guest subscriptions?</string>
     <string name="profile_import_guest_body">You have %1$d local subscriptions in Guest Mode. Import them into your S.EUS account\'s local RSS IDE profile?</string>
     <string name="profile_import_guest_confirm">Import</string>

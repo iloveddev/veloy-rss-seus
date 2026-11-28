@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#0F5E9C</color>
-    <color name="brand_secondary">#4C6378</color>
-    <color name="brand_tertiary">#6B5778</color>
-    <color name="splash_background">#0E141B</color>
-    <color name="launcher_bg_start">#0D2137</color>
-    <color name="launcher_bg_end">#184E77</color>
+    <color name="brand_primary">#FAFAFC</color>
+    <color name="brand_secondary">#A1A6B3</color>
+    <color name="brand_tertiary">#8B99F8</color>
+    <color name="splash_background">#09090B</color>
+    <color name="launcher_bg_start">#09090B</color>
+    <color name="launcher_bg_end">#14151B</color>
 </resources>
