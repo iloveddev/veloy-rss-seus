@@ -118,4 +118,60 @@ class McpSearchClientTest {
         val err = (result as AppResult.Failure).error as AppError.RateLimited
         assertEquals(45L, err.retryAfterSeconds)
     }
+
+    @Test
+    fun `searchPublicPosts topics boards comments and searchEverything parse nested payloads`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\"posts\":[{\"id\":\"p1\",\"title\":\"Android RSS\",\"summary\":\"Details\",\"authorUsername\":\"ilove\"}]}"}]}}"""
+            )
+        )
+        val posts = client.searchPublicPosts("android", limit = 6)
+        assertTrue(posts is AppResult.Success)
+        assertEquals("p1", (posts as AppResult.Success).value[0].id)
+        val postReq = server.takeRequest()
+        assertTrue(postReq.body.readUtf8().contains("\"name\":\"search_public_posts\""))
+        assertNull(postReq.getHeader("Authorization"))
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"topics\":[{\"slug\":\"kotlin\",\"name\":\"Kotlin\",\"postCount\":12}]}"}]}}"""
+            )
+        )
+        val topics = client.searchTopics("kotlin")
+        assertTrue(topics is AppResult.Success)
+        assertEquals("kotlin", (topics as AppResult.Success).value[0].slug)
+        assertTrue(server.takeRequest().body.readUtf8().contains("\"name\":\"search_topics\""))
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"boards\":[{\"slug\":\"tech\",\"name\":\"Technology\",\"postCount\":40}]}"}]}}"""
+            )
+        )
+        val boards = client.searchBoards("tech")
+        assertTrue(boards is AppResult.Success)
+        assertEquals("tech", (boards as AppResult.Success).value[0].slug)
+        assertTrue(server.takeRequest().body.readUtf8().contains("\"name\":\"search_boards\""))
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"comments\":[{\"id\":\"c1\",\"postId\":\"p1\",\"body\":\"Great writeup\",\"authorUsername\":\"ilove\"}]}"}]}}"""
+            )
+        )
+        val comments = client.searchComments("writeup")
+        assertTrue(comments is AppResult.Success)
+        assertEquals("p1", (comments as AppResult.Success).value[0].postId)
+        assertTrue(server.takeRequest().body.readUtf8().contains("\"name\":\"search_comments\""))
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"{\"posts\":[{\"id\":\"p2\",\"title\":\"Everything\"}],\"users\":[{\"username\":\"ilove\"}],\"topics\":[],\"boards\":[],\"comments\":[]}"}]}}"""
+            )
+        )
+        val everything = client.searchEverything("everything", perType = 3)
+        assertTrue(everything is AppResult.Success)
+        assertEquals(1, (everything as AppResult.Success).value.posts.size)
+        assertEquals(1, everything.value.users.size)
+        assertTrue(server.takeRequest().body.readUtf8().contains("\"name\":\"search_everything\""))
+    }
 }

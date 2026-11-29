@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Veylo</string>
+    <string name="developer_name">IDE Labs</string>
+    <string name="community_name">S.EUS 社区</string>
+
+    <!-- Navigation -->
+    <string name="nav_feed">动态</string>
+    <string name="nav_explore">发现</string>
+    <string name="nav_following">关注</string>
+    <string name="nav_profile">我的</string>
+
+    <!-- Common -->
+    <string name="action_retry">重试</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_close">关闭</string>
+    <string name="action_back">返回</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_share">分享</string>
+    <string name="action_open_original">在 S.EUS 打开</string>
+    <string name="action_open_in_browser">在浏览器中打开</string>
+    <string name="action_copy_url">复制 RSS 链接</string>
+    <string name="action_settings">设置</string>
+    <string name="action_notifications">通知</string>
+    <string name="action_follow">关注</string>
+    <string name="action_following">已关注</string>
+    <string name="action_unfollow">取消关注</string>
+    <string name="action_add_manual">手动添加</string>
+    <string name="offline_banner">离线模式 — 正在显示缓存内容</string>
+    <string name="copied_to_clipboard">已复制到剪贴板</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_subtitle">面向 S.EUS 社区的独立 RSS 阅读器</string>
+    <string name="onboarding_bullet_public">读取 S.EUS 公开 RSS 订阅源，不会修改您的官方账号。</string>
+    <string name="onboarding_bullet_local">订阅记录仅保存在本地设备，并在后台同步更新。</string>
+    <string name="onboarding_bullet_readonly">严格只读 — Veylo 不会代您发帖、点赞或回复。</string>
+    <string name="onboarding_bullet_optional">S.EUS 登录为可选项；访客模式可立即使用。</string>
+    <string name="onboarding_continue_seus">使用 S.EUS 继续</string>
+    <string name="onboarding_continue_guest">以访客身份继续</string>
+    <string name="onboarding_privacy">隐私政策</string>
+    <string name="onboarding_terms">服务条款</string>
+    <string name="onboarding_conditions">使用条件</string>
+    <string name="legal_english_fallback_note">该语言的法律文件以英文显示。</string>
+    <string name="onboarding_auth_in_progress">正在等待 S.EUS 授权…</string>
+    <string name="onboarding_auth_helper">如果 Chrome 未通过 veylo.fs.kg 自动打开 Veylo，请启用默认打开链接或粘贴回调地址。</string>
+    <string name="auth_open_applink_settings">启用链接 (veylo.fs.kg)</string>
+    <string name="auth_paste_callback_cta">粘贴回调 URL</string>
+    <string name="auth_paste_callback_title">完成 S.EUS 登录</string>
+    <string name="auth_paste_callback_body">授权后，请复制浏览器中显示的完整 https://veylo.fs.kg/oauth/callback?… 地址并粘贴到此处。</string>
+    <string name="auth_paste_callback_hint">https://veylo.fs.kg/oauth/callback?code=…</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Veylo</string>
+    <string name="feed_empty_title">你的时间线为空</string>
+    <string name="feed_empty_body">在本地关注 S.EUS 社区成员，或手动添加个人 RSS 订阅以开始阅读。</string>
+    <string name="feed_explore_users">发现用户</string>
+    <string name="feed_read_more">展开阅读</string>
+    <string name="feed_read_less">收起</string>
+    <string name="feed_open_detail">阅读全文</string>
+    <string name="feed_mark_read">标为已读</string>
+    <string name="feed_mark_unread">标为未读</string>
+    <string name="feed_unread_badge">未读</string>
+    <string name="feed_date_approximate">大约日期</string>
+    <string name="feed_date_unavailable">日期不可用</string>
+    <string name="feed_restricted_title">受限内容</string>
+    <string name="feed_restricted_body">此帖子中的部分内容在 S.EUS 上需要回复或受权限限制。请打开原帖查看。</string>
+    <string name="feed_sync_complete">动态已更新</string>
+    <string name="feed_guest_banner">本地访客模式 — 可通过 RSS 本地关注成员，或随时登录 S.EUS。</string>
+
+    <!-- Explore -->
+    <string name="explore_title">发现</string>
+    <string name="explore_search_hint">搜索 S.EUS…</string>
+    <string name="explore_clear_search">清除搜索</string>
+    <string name="explore_history_title">最近搜索</string>
+    <string name="explore_clear_history">清空</string>
+    <string name="explore_empty_title">探索 S.EUS 内容</string>
+    <string name="explore_empty_body">浏览 S.EUS 的最新帖子、用户、话题或版块，或直接通过 RSS 订阅。</string>
+    <string name="explore_no_results">没有匹配「%1$s」的结果。</string>
+    <string name="explore_query_too_long">搜索关键词最多 80 个字符。</string>
+    <string name="explore_ghost_badge">联邦账号</string>
+    <string name="explore_ghost_unsupported">联邦账号可能不提供独立的 S.EUS RSS 订阅。</string>
+    <string name="explore_rate_limited">搜索请求过于频繁，请稍后再试。</string>
+    <string name="explore_tab_posts">帖子</string>
+    <string name="explore_tab_users">用户</string>
+    <string name="explore_tab_topics">话题</string>
+    <string name="explore_tab_communities">版块</string>
+    <string name="explore_tab_comments">评论</string>
+    <string name="explore_public_feed_header">S.EUS 最新公开动态</string>
+    <string name="explore_boards_empty">暂无可用版块</string>
+    <string name="explore_feed_error_body">无法加载 S.EUS 公开内容，请检查网络连接后重试。</string>
+    <string name="explore_board_posts_count">%1$d 篇帖子</string>
+    <string name="explore_comment_author_fallback">S.EUS 成员</string>
+    <string name="explore_post_load_error">无法从 S.EUS 加载完整帖子内容。</string>
+
+    <!-- Manual Subscription -->
+    <string name="manual_sub_title">添加 RSS 订阅</string>
+    <string name="manual_sub_hint">用户名、@账号 或 https://s.eus/user/feed.xml</string>
+    <string name="manual_sub_helper">仅支持经验证的 https://s.eus/{username}/feed.xml 订阅源。</string>
+    <string name="manual_sub_submit">验证并订阅</string>
+    <string name="manual_sub_validating">正在验证 RSS 订阅源…</string>
+    <string name="manual_sub_success">已订阅 @%1$s</string>
+    <string name="manual_sub_already_subscribed">你已经订阅了 @%1$s</string>
+
+    <!-- Following -->
+    <string name="following_title">关注</string>
+    <string name="following_empty_title">暂无本地订阅</string>
+    <string name="following_empty_body">在「发现」中查找成员或手动添加用户名。本地订阅不会影响你在 S.EUS 官方的关注列表。</string>
+    <string name="following_posts_count">已缓存 %1$d 篇帖子</string>
+    <string name="following_last_sync">上次同步: %1$s</string>
+    <string name="following_never_synced">尚未同步</string>
+    <string name="following_notifications_on">已开启通知</string>
+    <string name="following_notifications_off">已关闭通知</string>
+    <string name="following_status_healthy">订阅正常</string>
+    <string name="following_status_unavailable">订阅不可用</string>
+    <string name="following_status_error">同步出错</string>
+    <string name="following_view_rss">查看 RSS 链接</string>
+    <string name="following_rss_dialog_title">RSS 订阅链接</string>
+    <string name="following_unfollow_title">取消关注 @%1$s？</string>
+    <string name="following_unfollow_body">将停止 @%1$s 的同步和通知推送。您想如何处理已缓存的内容？</string>
+    <string name="following_unfollow_delete">取消关注并删除缓存</string>
+    <string name="following_unfollow_archive">取消关注并归档缓存</string>
+    <string name="following_archived_section">已归档的本地缓存</string>
+    <string name="following_archived_badge">已归档</string>
+
+    <!-- Profile -->
+    <string name="profile_title">我的</string>
+    <string name="profile_guest_title">访客模式</string>
+    <string name="profile_guest_subtitle">正在以无 S.EUS 会话的本地模式阅读</string>
+    <string name="profile_sign_in_cta">使用 S.EUS 登录</string>
+    <string name="profile_sign_out">退出登录</string>
+    <string name="profile_sign_out_title">退出 S.EUS 登录？</string>
+    <string name="profile_sign_out_body">已保存的 OAuth 令牌将从此设备移除。是否保留已缓存的公开帖子？</string>
+    <string name="profile_sign_out_keep">退出并保留缓存</string>
+    <string name="profile_sign_out_wipe">退出并清除缓存</string>
+    <string name="profile_official_stats">S.EUS 官方数据</string>
+    <string name="profile_local_stats">Veylo 本地统计</string>
+    <string name="profile_stat_posts">帖子</string>
+    <string name="profile_stat_followers">粉丝</string>
+    <string name="profile_stat_following">关注</string>
+    <string name="profile_stat_likes">获赞</string>
+    <string name="profile_stat_masked">已隐藏</string>
+    <string name="profile_stat_local_subs">本地订阅</string>
+    <string name="profile_stat_cached_posts">已缓存</string>
+    <string name="profile_stat_unread_posts">未读</string>
+    <string name="profile_staff_badge">官方人员</string>
+    <string name="profile_level_format">Lv. %1$d · %2$s</string>
+    <string name="profile_joined">加入于 %1$s</string>
+    <string name="profile_website">个人网站</string>
+    <string name="profile_github">GitHub</string>
+    <string name="profile_rss">RSS</string>
+    <string name="profile_tab_overview">概览</string>
+    <string name="profile_cached_posts_title">已缓存的 RSS 帖子</string>
+    <string name="profile_no_cached_posts">暂无 @%1$s 的本地缓存帖子。</string>
+    <string name="profile_managed_boards">管理的版块</string>
+    <string name="profile_managed_topics">管理的话题</string>
+    <string name="profile_import_guest_title">导入访客订阅？</string>
+    <string name="profile_import_guest_body">访客模式下共有 %1$d 个本地订阅。是否将其导入您的 S.EUS 账号在 Veylo 中的本地资料？</string>
+    <string name="profile_import_guest_confirm">导入</string>
+    <string name="profile_import_guest_skip">保持分离</string>
+    <string name="profile_own_posts_title">我的 S.EUS 发布</string>
+    <string name="profile_own_posts_subtitle">@%1$s 的公开 RSS</string>
+    <string name="profile_own_posts_empty">@%1$s 的公开订阅源中暂无帖子。</string>
+    <string name="profile_translate_bio">翻译简介</string>
+
+    <!-- Publication & Translation -->
+    <string name="publication_title">帖子详情</string>
+    <string name="publication_source_link">在 S.EUS 查看原文</string>
+    <string name="publication_categories">分类</string>
+    <string name="publication_translate">翻译</string>
+    <string name="publication_translating">翻译中…</string>
+    <string name="publication_show_original">查看原文</string>
+    <string name="publication_translated_badge">已翻译</string>
+    <string name="translation_error">暂时无法翻译此内容。</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">通知</string>
+    <string name="notifications_empty_title">暂无通知</string>
+    <string name="notifications_empty_body">当订阅的 S.EUS 动态在后台同步中发布新内容时，通知会显示在这里。</string>
+    <string name="notifications_mark_all_read">全部标为已读</string>
+    <string name="notifications_clear_history">清空记录</string>
+    <string name="notifications_clear_confirm_body">仅清除通知历史，不会删除已缓存的帖子内容。</string>
+    <string name="notifications_detected_at">检测于 %1$s</string>
+    <string name="notifications_channel_posts_name">新帖子提醒</string>
+    <string name="notifications_channel_posts_desc">当订阅的 S.EUS RSS 源发布新内容时发出通知</string>
+    <string name="notifications_channel_sync_name">同步提示</string>
+    <string name="notifications_channel_sync_desc">后台同步状态更新通知</string>
+    <string name="notifications_new_post_title">%1$s 发布了新帖</string>
+    <string name="notifications_group_summary_title">S.EUS 上有 %1$d 篇新内容</string>
+    <string name="notifications_permission_title">开启新帖通知</string>
+    <string name="notifications_permission_body">Veylo 会在后台本地检查您的 RSS 订阅并在发现新内容时提醒您。Android 低电耗模式或省电限制可能会延迟检查。</string>
+    <string name="notifications_permission_allow">允许通知</string>
+    <string name="notifications_permission_later">暂不</string>
+    <string name="notifications_enable_permission_action">授予通知权限</string>
+    <string name="notifications_open_system_settings">打开系统通知设置</string>
+    <string name="notifications_send_test_action">发送测试通知</string>
+    <string name="notifications_send_test_short">测试通知</string>
+    <string name="notifications_test_title">Veylo 测试通知</string>
+    <string name="notifications_test_body">本地新帖通知渠道工作正常。</string>
+    <string name="notifications_test_sent">已发送测试通知</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_language">语言与翻译</string>
+    <string name="settings_section_feed">动态与同步</string>
+    <string name="settings_section_notifications">通知</string>
+    <string name="settings_section_account">账号</string>
+    <string name="settings_section_about">关于</string>
+
+    <string name="settings_language_desc">选择 Veylo 的界面语言以及按需翻译的目标语言。</string>
+    <string name="settings_translation_privacy_note">点击帖子或简介上的「翻译」时，该公开文本会以无认证方式发送至 MyMemory，翻译为您当前选择的语言。</string>
+
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_amoled">AMOLED 纯黑</string>
+    <string name="settings_dynamic_colors">动态取色 (Material You)</string>
+    <string name="settings_glass_enabled">毛玻璃表面效果</string>
+    <string name="settings_glass_intensity">玻璃效果强度</string>
+    <string name="settings_glass_low">低</string>
+    <string name="settings_glass_medium">中</string>
+    <string name="settings_glass_high">高</string>
+    <string name="settings_reduced_animations">减弱动画效果</string>
+    <string name="settings_performance_mode">性能模式</string>
+    <string name="settings_performance_mode_desc">减少模糊和头像特效以获得更流畅的滚动体验</string>
+    <string name="settings_text_size">字体大小</string>
+    <string name="settings_text_small">紧凑</string>
+    <string name="settings_text_normal">默认</string>
+    <string name="settings_text_large">大号</string>
+    <string name="settings_profile_effects">个人资料视觉特效</string>
+
+    <string name="settings_sync_interval">同步间隔</string>
+    <string name="settings_sync_15m">每 15 分钟</string>
+    <string name="settings_sync_30m">每 30 分钟</string>
+    <string name="settings_sync_1h">每小时</string>
+    <string name="settings_sync_3h">每 3 小时</string>
+    <string name="settings_sync_manual">仅手动</string>
+    <string name="settings_sync_note">Android 后台定期任务时间为近似值，受系统电池优化策略影响。</string>
+    <string name="settings_refresh_all">刷新全部订阅</string>
+    <string name="settings_cache_retention">缓存保留时长</string>
+    <string name="settings_cache_7d">7 天</string>
+    <string name="settings_cache_30d">30 天</string>
+    <string name="settings_cache_unlimited">永久保留</string>
+    <string name="settings_auto_images">自动加载图片</string>
+    <string name="settings_wifi_only_media">仅在 Wi-Fi 下加载媒体</string>
+    <string name="settings_clear_posts_cache">清除已缓存帖子</string>
+    <string name="settings_clear_image_cache">清除图片缓存</string>
+
+    <string name="settings_global_notifications">全局通知开关</string>
+    <string name="settings_notif_previews">显示通知内容预览</string>
+    <string name="settings_notif_grouping">合并多条通知提醒</string>
+    <string name="settings_manage_subs_notif">按订阅管理通知</string>
+    <string name="settings_system_notif">Android 系统通知设置</string>
+    <string name="settings_notif_diag_title">通知诊断</string>
+
+    <string name="settings_current_account">当前账号</string>
+    <string name="settings_refresh_profile">刷新 S.EUS 资料</string>
+    <string name="settings_import_guest">导入访客订阅</string>
+    <string name="settings_clear_local_data">清除当前账号本地数据</string>
+
+    <string name="settings_about_version">版本 %1$s</string>
+    <string name="settings_about_attribution">面向 S.EUS 社区公开内容的独立客户端，与 S.EUS 或 Threads 无官方关联。</string>
+    <string name="settings_about_licenses">开源许可</string>
+    <string name="settings_licenses_body">Veylo — IDE Labs。\n\n使用的开源组件包括：Jetpack Compose、Material 3、Room、WorkManager、OkHttp、Coil、AndroidX Security Crypto、DataStore 和 Kotlinx Serialization。</string>
+    <string name="settings_diagnostics">诊断</string>
+
+    <!-- Diagnostics -->
+    <string name="diagnostics_title">诊断</string>
+    <string name="diagnostics_security_note">敏感 OAuth 令牌、PKCE 校验码和 Cookie 绝不会显示。</string>
+    <string name="diagnostics_app_version">应用版本</string>
+    <string name="diagnostics_android_version">Android 版本</string>
+    <string name="diagnostics_db_status">本地数据库</string>
+    <string name="diagnostics_sub_count">有效订阅数</string>
+    <string name="diagnostics_post_count">已缓存帖子数</string>
+    <string name="diagnostics_last_sync">上次尝试同步</string>
+    <string name="diagnostics_last_success_sync">上次成功同步</string>
+    <string name="diagnostics_work_status">WorkManager 状态</string>
+    <string name="diagnostics_notif_perm">通知权限</string>
+    <string name="diagnostics_notif_system_enabled">系统应用通知开关</string>
+    <string name="diagnostics_notif_channel_posts">新帖通知渠道</string>
+    <string name="diagnostics_notif_last_delivery">最近本地推送</string>
+    <string name="diagnostics_applink_status">App Link (veylo.fs.kg)</string>
+    <string name="diagnostics_last_error">最近非敏感错误</string>
+    <string name="diagnostics_search_api">搜索接口 (POST /api/mcp-public)</string>
+    <string name="diagnostics_card_api">资料接口 (GET /api/users/{u}/card)</string>
+    <string name="diagnostics_run_checks">检查 API 连通性</string>
+    <string name="diagnostics_run_sync_now">立即执行同步检查</string>
+    <string name="diagnostics_run_sync_short">立即同步</string>
+    <string name="diagnostics_granted">已授予</string>
+    <string name="diagnostics_denied">未授予</string>
+    <string name="diagnostics_enabled">已开启</string>
+    <string name="diagnostics_disabled">已关闭</string>
+    <string name="diagnostics_none">无</string>
+
+    <string name="diag_db_active">Room SQLite 运行中</string>
+    <string name="diag_work_scheduled">已调度（等待中）</string>
+    <string name="diag_work_running">正在运行</string>
+    <string name="diag_work_succeeded">已完成</string>
+    <string name="diag_work_waiting_network">等待网络连接</string>
+    <string name="diag_work_manual_only">仅手动模式</string>
+    <string name="diag_work_failed">执行失败</string>
+    <string name="diag_work_not_scheduled">未调度</string>
+    <string name="diag_applink_verified">已验证</string>
+    <string name="diag_applink_selected">用户已选定</string>
+    <string name="diag_applink_unverified">未验证</string>
+    <string name="diag_applink_unavailable">不可用</string>
+    <string name="diag_applink_legacy">Android 12 以下</string>
+    <string name="diag_delivery_delivered">已送达</string>
+    <string name="diag_delivery_muted_global">全局静音</string>
+    <string name="diag_delivery_inactive_account">非活动账号</string>
+    <string name="diag_delivery_perm_denied">缺少系统通知权限</string>
+    <string name="diag_delivery_app_disabled">已被系统禁止通知</string>
+    <string name="diag_delivery_channel_muted">通知渠道已静音</string>
+    <string name="diag_delivery_failed">推送失败</string>
+    <string name="diag_not_tested">尚未测试</string>
+    <string name="diag_reachable_ok">正常（可访问）</string>
+    <string name="diag_api_error_fmt">错误 (%1$s)</string>
+    <string name="diag_sync_result_ok">已同步 %1$d 个订阅 · %2$d 篇新内容</string>
+    <string name="diag_sync_result_error">同步检查遇到网络或 RSS 错误</string>
+
+    <!-- Errors -->
+    <string name="error_no_internet">无网络连接，有缓存时将显示本地内容。</string>
+    <string name="error_invalid_username">请输入有效的 S.EUS 用户名或订阅源地址 (s.eus)。</string>
+    <string name="error_user_not_found">未找到用户或 RSS 订阅源 (HTTP 404)。</string>
+    <string name="error_forbidden">服务器限制访问 (HTTP 403)。</string>
+    <string name="error_rate_limited">请求频率受限 (HTTP 429)，请稍后重试。</string>
+    <string name="error_server">S.EUS 服务器错误，现有缓存数据已保留。</string>
+    <string name="error_timeout">请求超时，请检查网络连接后重试。</string>
+    <string name="error_invalid_rss">服务器返回的内容不是有效的 RSS 2.0 订阅源。</string>
+    <string name="error_oauth_denied">S.EUS 授权已取消或被拒绝。</string>
+    <string name="error_oauth_state">安全校验失败：OAuth state 无效或已过期。</string>
+    <string name="error_oauth_token">无法完成 S.EUS 登录。</string>
+    <string name="error_generic">出现错误，请重试。</string>
+</resources>

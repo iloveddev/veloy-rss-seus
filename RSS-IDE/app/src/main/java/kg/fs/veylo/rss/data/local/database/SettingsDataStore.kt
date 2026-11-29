@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kg.fs.veylo.rss.core.security.LogRedactor
+import kg.fs.veylo.rss.core.utils.LocaleHelper
+import kg.fs.veylo.rss.domain.AppLanguage
 import kg.fs.veylo.rss.domain.CacheRetention
 import kg.fs.veylo.rss.domain.GlassIntensity
 import kg.fs.veylo.rss.domain.SyncInterval
@@ -18,6 +20,7 @@ import kg.fs.veylo.rss.domain.UserSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "rss_ide_settings")
 
@@ -25,7 +28,8 @@ class SettingsDataStore(
     context: Context,
     overrideDataStore: DataStore<Preferences>? = null
 ) {
-    private val store: DataStore<Preferences> = overrideDataStore ?: context.applicationContext.dataStore
+    private val appContext = context.applicationContext
+    private val store: DataStore<Preferences> = overrideDataStore ?: appContext.dataStore
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -46,11 +50,18 @@ class SettingsDataStore(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ACTIVE_ACCOUNT_ID = stringPreferencesKey("active_account_id")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
+        val LAST_SUCCESSFUL_SYNC_TIMESTAMP = longPreferencesKey("last_successful_sync_timestamp")
         val LAST_SAFE_ERROR = stringPreferencesKey("last_safe_error")
+        val LAST_NOTIF_DELIVERY_STATUS = stringPreferencesKey("last_notif_delivery_status")
         val NOTIF_RATIONALE_SHOWN = booleanPreferencesKey("notif_rationale_shown")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val LAST_SCHEDULED_INTERVAL = stringPreferencesKey("last_scheduled_interval")
     }
 
     val settingsFlow: Flow<UserSettings> = store.data.map { prefs ->
+        val resolvedLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE])
+            ?: AppLanguage.detectFromLocale(Locale.getDefault())
+
         UserSettings(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             dynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: false,
@@ -67,7 +78,8 @@ class SettingsDataStore(
             globalNotificationsEnabled = prefs[Keys.GLOBAL_NOTIFICATIONS] ?: true,
             notificationPreviewsEnabled = prefs[Keys.NOTIFICATION_PREVIEWS] ?: true,
             notificationGroupingEnabled = prefs[Keys.NOTIFICATION_GROUPING] ?: true,
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            appLanguage = resolvedLanguage
         )
     }
 
@@ -79,8 +91,16 @@ class SettingsDataStore(
         prefs[Keys.LAST_SYNC_TIMESTAMP]
     }
 
+    val lastSuccessfulSyncTimestampFlow: Flow<Long?> = store.data.map { prefs ->
+        prefs[Keys.LAST_SUCCESSFUL_SYNC_TIMESTAMP]
+    }
+
     val lastSafeErrorFlow: Flow<String?> = store.data.map { prefs ->
         prefs[Keys.LAST_SAFE_ERROR]
+    }
+
+    val lastNotifDeliveryStatusFlow: Flow<String?> = store.data.map { prefs ->
+        prefs[Keys.LAST_NOTIF_DELIVERY_STATUS]
     }
 
     suspend fun getActiveAccountId(): String = activeAccountIdFlow.first()
@@ -91,6 +111,28 @@ class SettingsDataStore(
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         store.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun initializeDefaultLanguageIfNeeded(systemLocale: Locale = Locale.getDefault()) {
+        val currentTag = store.data.first()[Keys.APP_LANGUAGE]
+        if (currentTag.isNullOrBlank()) {
+            val detected = AppLanguage.detectFromLocale(systemLocale)
+            LocaleHelper.persistLanguageSync(appContext, detected)
+            store.edit { prefs ->
+                if (prefs[Keys.APP_LANGUAGE].isNullOrBlank()) {
+                    prefs[Keys.APP_LANGUAGE] = detected.tag
+                }
+            }
+        } else {
+            AppLanguage.fromTag(currentTag)?.let { lang ->
+                LocaleHelper.persistLanguageSync(appContext, lang)
+            }
+        }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        LocaleHelper.persistLanguageSync(appContext, language)
+        store.edit { it[Keys.APP_LANGUAGE] = language.tag }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -129,6 +171,15 @@ class SettingsDataStore(
         store.edit { it[Keys.SYNC_INTERVAL] = interval.name }
     }
 
+    suspend fun getLastScheduledInterval(): SyncInterval? {
+        val raw = store.data.first()[Keys.LAST_SCHEDULED_INTERVAL] ?: return null
+        return runCatching { SyncInterval.valueOf(raw) }.getOrNull()
+    }
+
+    suspend fun setLastScheduledInterval(interval: SyncInterval) {
+        store.edit { it[Keys.LAST_SCHEDULED_INTERVAL] = interval.name }
+    }
+
     suspend fun setCacheRetention(retention: CacheRetention) {
         store.edit { it[Keys.CACHE_RETENTION] = retention.name }
     }
@@ -153,15 +204,26 @@ class SettingsDataStore(
         store.edit { it[Keys.NOTIFICATION_GROUPING] = enabled }
     }
 
-    suspend fun recordSyncStatus(timestampMillis: Long, safeError: String?) {
+    suspend fun recordSyncStatus(
+        timestampMillis: Long,
+        safeError: String?,
+        succeeded: Boolean = (safeError == null)
+    ) {
         store.edit { prefs ->
             prefs[Keys.LAST_SYNC_TIMESTAMP] = timestampMillis
+            if (succeeded) {
+                prefs[Keys.LAST_SUCCESSFUL_SYNC_TIMESTAMP] = timestampMillis
+            }
             if (safeError != null) {
                 prefs[Keys.LAST_SAFE_ERROR] = LogRedactor.redact(safeError)
             } else {
                 prefs.remove(Keys.LAST_SAFE_ERROR)
             }
         }
+    }
+
+    suspend fun recordNotificationDeliveryStatus(status: String) {
+        store.edit { it[Keys.LAST_NOTIF_DELIVERY_STATUS] = status }
     }
 
     suspend fun hasShownNotificationRationale(): Boolean {

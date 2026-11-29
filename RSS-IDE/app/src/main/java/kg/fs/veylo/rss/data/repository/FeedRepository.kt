@@ -27,6 +27,7 @@ import kg.fs.veylo.rss.data.remote.rss.RssFetchOutcome
 import kg.fs.veylo.rss.domain.FeedPublication
 import kg.fs.veylo.rss.domain.FeedStatus
 import kg.fs.veylo.rss.domain.NotificationItem
+import kg.fs.veylo.rss.domain.PublicProfile
 import kg.fs.veylo.rss.domain.SubscriptionItem
 import kg.fs.veylo.rss.notifications.PendingPostNotification
 import kg.fs.veylo.rss.notifications.RssNotificationManager
@@ -46,6 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
 data class SyncRunSummary(
     val syncedSubscriptions: Int,
     val newPublicationsCount: Int,
+    val notifiedCount: Int = 0,
     val lastError: AppError? = null
 )
 
@@ -132,6 +134,66 @@ class FeedRepository(
 
     fun observeUnreadNotificationCount(accountId: String): Flow<Int> =
         notificationHistoryDao.observeUnreadNotificationCount(accountId)
+
+    /**
+     * Fetches the public RSS feed for any S.EUS username without altering local subscriptions,
+     * local stats, or unread feed counts. Used for viewing the signed-in user's own S.EUS posts.
+     */
+    suspend fun fetchPublicRssPreview(
+        username: String,
+        authorProfile: PublicProfile? = null
+    ): AppResult<List<FeedPublication>> {
+        val target = UrlValidator.fromUsername(username)
+            ?: return AppResult.Failure(AppError.InvalidUsername)
+
+        val fetchResult = rssClient.fetchFeed(target.rssUrl)
+        val content = when (fetchResult) {
+            is AppResult.Failure -> return fetchResult
+            is AppResult.Success -> when (val outcome = fetchResult.value) {
+                is RssFetchOutcome.Content -> outcome
+                is RssFetchOutcome.NotModified -> return AppResult.Success(emptyList())
+            }
+        }
+
+        val parsed = try {
+            RssParser.parse(content.xml, target.username, RoomConverters::serializeBlocks)
+        } catch (_: RssParseSecurityException) {
+            return AppResult.Failure(AppError.InvalidRss)
+        } catch (_: RssMalformedException) {
+            return AppResult.Failure(AppError.MalformedXml)
+        } catch (_: Exception) {
+            return AppResult.Failure(AppError.MalformedXml)
+        }
+
+        val now = System.currentTimeMillis()
+        val displayName = authorProfile?.displayName ?: parsed.displayName
+        val avatarUrl = authorProfile?.avatarUrl ?: parsed.imageUrl
+
+        val pubs = parsed.items.map { item ->
+            FeedPublication(
+                publicationId = item.publicationId,
+                canonicalUrl = item.canonicalUrl,
+                sourceUsername = target.username,
+                authorDisplayName = displayName,
+                authorAvatarUrl = avatarUrl,
+                authorNamePerk = authorProfile?.namePerk,
+                authorGrowthLevel = authorProfile?.growthLevel,
+                authorGrowthName = authorProfile?.growthName,
+                authorGrowthBadgeUrl = authorProfile?.growthBadgePngUrl,
+                title = item.title,
+                summary = item.sanitizedSummary,
+                blocks = RoomConverters.deserializeBlocks(item.sanitizedBlocksJson),
+                publishedAtMillis = item.publishedAtMillis,
+                dateValidity = item.dateValidity,
+                firstDetectedAtMillis = now,
+                categories = item.categories,
+                mediaUrls = item.mediaReferences,
+                isRead = true,
+                isArchived = false
+            )
+        }
+        return AppResult.Success(pubs)
+    }
 
     /**
      * Validates the individual RSS feed before creating a local subscription,
@@ -355,11 +417,13 @@ class FeedRepository(
                                     return@withPermit AppResult.Failure(AppError.MalformedXml)
                                 }
 
-                                profileRepository.ensureFallbackProfile(
-                                    username = sub.username,
-                                    displayName = parsed.displayName,
-                                    avatarUrl = parsed.imageUrl
-                                )
+                                runCatching {
+                                    profileRepository.ensureFallbackProfile(
+                                        username = sub.username,
+                                        displayName = parsed.displayName,
+                                        avatarUrl = parsed.imageUrl
+                                    )
+                                }
 
                                 val canNotify = allowNotifications &&
                                     sub.initialSyncCompleted &&
@@ -388,12 +452,42 @@ class FeedRepository(
                                 if (newlyInserted.isNotEmpty() && canNotify) {
                                     val activeAccount = settingsDataStore.getActiveAccountId()
                                     val settings = settingsDataStore.settingsFlow.first()
-                                    if (activeAccount == sub.ownerAccountId && settings.globalNotificationsEnabled) {
-                                        notificationManager.notifyNewPublications(
+                                    if (activeAccount != sub.ownerAccountId) {
+                                        newlyInserted.forEach {
+                                            notificationHistoryDao.updateDeliveryState(
+                                                sub.ownerAccountId,
+                                                it.publicationId,
+                                                "SKIPPED_INACTIVE_ACCOUNT"
+                                            )
+                                        }
+                                    } else if (!settings.globalNotificationsEnabled) {
+                                        newlyInserted.forEach {
+                                            notificationHistoryDao.updateDeliveryState(
+                                                sub.ownerAccountId,
+                                                it.publicationId,
+                                                "MUTED_GLOBAL"
+                                            )
+                                        }
+                                        settingsDataStore.recordNotificationDeliveryStatus("MUTED_GLOBAL")
+                                    } else {
+                                        val dispatch = notificationManager.notifyNewPublications(
                                             items = newlyInserted,
                                             includePreviews = settings.notificationPreviewsEnabled,
                                             enableGrouping = settings.notificationGroupingEnabled
                                         )
+                                        val state = if (dispatch.delivered > 0) {
+                                            "DELIVERED"
+                                        } else {
+                                            "BLOCKED:${dispatch.blockedReason ?: "UNKNOWN"}"
+                                        }
+                                        newlyInserted.forEach {
+                                            notificationHistoryDao.updateDeliveryState(
+                                                sub.ownerAccountId,
+                                                it.publicationId,
+                                                state
+                                            )
+                                        }
+                                        settingsDataStore.recordNotificationDeliveryStatus(state)
                                     }
                                 }
                                 AppResult.Success(newlyInserted.size)
@@ -411,9 +505,10 @@ class FeedRepository(
     ): SyncRunSummary = coroutineScope {
         val targetAccount = accountId ?: settingsDataStore.getActiveAccountId()
         val subs = subscriptionDao.getActiveSubscriptions(targetAccount)
+        val nowStart = System.currentTimeMillis()
         if (subs.isEmpty()) {
-            settingsDataStore.recordSyncStatus(System.currentTimeMillis(), null)
-            return@coroutineScope SyncRunSummary(0, 0, null)
+            settingsDataStore.recordSyncStatus(nowStart, safeError = null, succeeded = true)
+            return@coroutineScope SyncRunSummary(0, 0, 0, null)
         }
 
         val results = subs.map { sub ->
@@ -421,10 +516,14 @@ class FeedRepository(
         }.awaitAll()
 
         var totalNew = 0
+        var anySuccess = false
         var lastError: AppError? = null
         results.forEach { res ->
             when (res) {
-                is AppResult.Success -> totalNew += res.value
+                is AppResult.Success -> {
+                    anySuccess = true
+                    totalNew += res.value
+                }
                 is AppResult.Failure -> lastError = res.error
             }
         }
@@ -432,13 +531,15 @@ class FeedRepository(
         val now = System.currentTimeMillis()
         settingsDataStore.recordSyncStatus(
             timestampMillis = now,
-            safeError = lastError?.let { LogRedactor.redact("${it.code}: ${it.safeDetail.orEmpty()}") }
+            safeError = lastError?.let { LogRedactor.redact("${it.code}: ${it.safeDetail.orEmpty()}") },
+            succeeded = (lastError == null || anySuccess)
         )
         pruneExpiredPublicationsIfConfigured(targetAccount)
 
         SyncRunSummary(
             syncedSubscriptions = subs.size,
             newPublicationsCount = totalNew,
+            notifiedCount = if (allowNotifications) totalNew else 0,
             lastError = lastError
         )
     }
@@ -512,7 +613,7 @@ class FeedRepository(
                             ownerAccountId = accountId,
                             publicationId = item.publicationId,
                             detectedAt = now,
-                            deliveryState = "DELIVERED",
+                            deliveryState = "PENDING_DISPATCH",
                             notificationReadStatus = false
                         )
                     )
@@ -555,6 +656,10 @@ class FeedRepository(
 
     suspend fun markNotificationRead(notificationId: Long) {
         notificationHistoryDao.markAsRead(notificationId)
+    }
+
+    suspend fun markNotificationReadByPublication(accountId: String, publicationId: String) {
+        notificationHistoryDao.markAsReadByPublication(accountId, publicationId)
     }
 
     suspend fun markAllNotificationsRead(accountId: String) {

@@ -1,10 +1,12 @@
 package kg.fs.veylo.rss
 
+import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kg.fs.veylo.rss.domain.ContentBlock
 import kg.fs.veylo.rss.domain.DateValidity
@@ -28,8 +30,11 @@ class RssIdeUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val appContext: Context
+        get() = ApplicationProvider.getApplicationContext()
+
     @Test
-    fun onboarding_displays_seus_and_guest_actions() {
+    fun onboarding_displays_veylo_and_seus_and_guest_actions() {
         var guestClicked = false
         composeRule.setContent {
             RssIdeTheme(settings = UserSettings()) {
@@ -38,14 +43,17 @@ class RssIdeUiTest {
                     authErrorMessage = null,
                     onContinueWithSeus = {},
                     onContinueAsGuest = { guestClicked = true },
+                    onOpenAppLinkSettings = {},
+                    onPasteCallbackUrl = {},
                     onOpenPrivacy = {},
-                    onOpenTerms = {}
+                    onOpenTerms = {},
+                    onOpenConditions = {}
                 )
             }
         }
-        composeRule.onNodeWithText("RSS IDE").assertIsDisplayed()
-        composeRule.onNodeWithText("Continue with S.EUS").assertIsDisplayed()
-        composeRule.onNodeWithText("Continue as guest").performClick()
+        composeRule.onNodeWithText("Veylo").assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.onboarding_continue_seus)).assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.onboarding_continue_guest)).performClick()
         assertTrue(guestClicked)
     }
 
@@ -84,6 +92,7 @@ class RssIdeUiTest {
                     isOnline = false,
                     allowNetworkImages = false,
                     syncErrorMessage = null,
+                    postTranslations = emptyMap(),
                     listState = rememberLazyListState(),
                     onRefresh = {},
                     onOpenNotifications = {},
@@ -93,12 +102,13 @@ class RssIdeUiTest {
                     onOpenAuthorProfile = {},
                     onOpenPublicationDetail = {},
                     onOpenOriginalUrl = {},
-                    onSharePublication = {}
+                    onSharePublication = {},
+                    onToggleTranslation = {}
                 )
             }
         }
 
-        composeRule.onNodeWithText("Offline mode — showing cached content").assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.offline_banner)).assertIsDisplayed()
         composeRule.onNodeWithText("Example publication").assertIsDisplayed()
         composeRule.onNodeWithText("@ilove").assertIsDisplayed()
     }
@@ -115,7 +125,7 @@ class RssIdeUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Explore").performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.nav_explore)).performClick()
         assertEquals(PrimaryDestination.EXPLORE, selected)
     }
 }

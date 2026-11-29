@@ -30,7 +30,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,8 +40,12 @@ import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusMotion
 import kg.fs.veylo.rss.ui.theme.SeusPalette
 
+/**
+ * Minimalist Veylo placeholder vector emblem (twin cat ears framing a fountain pen nib)
+ * matching the dark/editorial aesthetic while keeping a clean modular swap point.
+ */
 @Composable
-fun RssIdeLogo(
+fun VeyloLogo(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp
 ) {
@@ -66,40 +72,60 @@ fun RssIdeLogo(
             style = Stroke(width = (w * 0.035f).coerceAtLeast(1.5f))
         )
 
-        val dotRadius = w * 0.08f
-        val originX = w * 0.29f
-        val originY = h * 0.71f
+        // Geometric cat ears & frame
+        val framePath = Path().apply {
+            moveTo(w * 0.27f, h * 0.78f)
+            lineTo(w * 0.27f, h * 0.44f)
+            lineTo(w * 0.30f, h * 0.24f)
+            lineTo(w * 0.42f, h * 0.35f)
+            lineTo(w * 0.58f, h * 0.35f)
+            lineTo(w * 0.70f, h * 0.24f)
+            lineTo(w * 0.73f, h * 0.44f)
+            lineTo(w * 0.73f, h * 0.78f)
+            close()
+        }
+        drawPath(
+            path = framePath,
+            color = glyphColor,
+            style = Stroke(
+                width = (w * 0.055f).coerceAtLeast(1.8f),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
 
+        // Central fountain pen nib silhouette pointing upward
+        val nibPath = Path().apply {
+            moveTo(w * 0.50f, h * 0.39f)
+            lineTo(w * 0.61f, h * 0.57f)
+            lineTo(w * 0.55f, h * 0.70f)
+            lineTo(w * 0.45f, h * 0.70f)
+            lineTo(w * 0.39f, h * 0.57f)
+            close()
+        }
+        drawPath(path = nibPath, color = glyphColor)
+
+        // Ink slit and breather hole inside the nib
+        drawLine(
+            color = bgColor,
+            start = Offset(w * 0.50f, h * 0.39f),
+            end = Offset(w * 0.50f, h * 0.56f),
+            strokeWidth = (w * 0.03f).coerceAtLeast(1.2f),
+            cap = StrokeCap.Round
+        )
         drawCircle(
-            color = glyphColor,
-            radius = dotRadius,
-            center = Offset(originX + dotRadius * 0.55f, originY - dotRadius * 0.55f)
-        )
-
-        val strokeWidth = w * 0.08f
-        val innerRadius = w * 0.25f
-        drawArc(
-            color = glyphColor.copy(alpha = 0.88f),
-            startAngle = -90f,
-            sweepAngle = 90f,
-            useCenter = false,
-            topLeft = Offset(originX - innerRadius, originY - innerRadius),
-            size = Size(innerRadius * 2f, innerRadius * 2f),
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-        )
-
-        val outerRadius = w * 0.43f
-        drawArc(
-            color = glyphColor,
-            startAngle = -90f,
-            sweepAngle = 90f,
-            useCenter = false,
-            topLeft = Offset(originX - outerRadius, originY - outerRadius),
-            size = Size(outerRadius * 2f, outerRadius * 2f),
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            color = bgColor,
+            radius = (w * 0.033f).coerceAtLeast(1.3f),
+            center = Offset(w * 0.50f, h * 0.58f)
         )
     }
 }
+
+@Composable
+fun RssIdeLogo(
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp
+) = VeyloLogo(modifier = modifier, size = size)
 
 @Composable
 fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {

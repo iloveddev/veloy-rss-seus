@@ -94,6 +94,11 @@ fun RssIdeRoot(
     val totalCachedCount by viewModel.totalCachedCount.collectAsStateWithLifecycle()
     val unreadPubCount by viewModel.unreadPublicationCount.collectAsStateWithLifecycle()
     val ownEnrichedProfile by viewModel.ownEnrichedProfile.collectAsStateWithLifecycle()
+    val ownProfilePublications by viewModel.ownProfilePublications.collectAsStateWithLifecycle()
+    val isLoadingOwnPosts by viewModel.isLoadingOwnPosts.collectAsStateWithLifecycle()
+    val ownPostsError by viewModel.ownPostsError.collectAsStateWithLifecycle()
+    val postTranslations by viewModel.postTranslations.collectAsStateWithLifecycle()
+    val textTranslations by viewModel.textTranslations.collectAsStateWithLifecycle()
     val isRefreshingFeed by viewModel.isRefreshingFeed.collectAsStateWithLifecycle()
     val isRefreshingProfile by viewModel.isRefreshingProfile.collectAsStateWithLifecycle()
     val feedSyncError by viewModel.feedSyncError.collectAsStateWithLifecycle()
@@ -108,7 +113,6 @@ fun RssIdeRoot(
     val bottomNavScrollState = rememberBottomNavScrollState()
     var showPasteCallbackDialog by remember { mutableStateOf(false) }
 
-    // Preserved scroll states across primary destinations
     val feedListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
     val followingListState = rememberLazyListState()
@@ -204,8 +208,16 @@ fun RssIdeRoot(
                         },
                         onOpenAppLinkSettings = { BrowserHelper.openAppByDefaultSettings(context) },
                         onPasteCallbackUrl = { showPasteCallbackDialog = true },
-                        onOpenPrivacy = { BrowserHelper.openUrl(context, NetworkConfig.PRIVACY_POLICY_URL) },
-                        onOpenTerms = { BrowserHelper.openUrl(context, NetworkConfig.TERMS_OF_SERVICE_URL) }
+                        onOpenPrivacy = {
+                            BrowserHelper.openUrl(context, NetworkConfig.legalPrivacyUrl(settings.appLanguage))
+                        },
+                        onOpenTerms = {
+                            BrowserHelper.openUrl(context, NetworkConfig.legalTermsUrl(settings.appLanguage))
+                        },
+                        onOpenConditions = {
+                            BrowserHelper.openUrl(context, NetworkConfig.legalConditionsUrl(settings.appLanguage))
+                        },
+                        usesEnglishLegalFallback = settings.appLanguage.usesEnglishLegalFallback
                     )
                 }
 
@@ -219,6 +231,7 @@ fun RssIdeRoot(
                         isOnline = isOnline,
                         allowNetworkImages = allowNetworkImages,
                         syncErrorMessage = feedSyncError?.let { localizedErrorMessage(it) },
+                        postTranslations = postTranslations,
                         listState = feedListState,
                         onRefresh = { viewModel.refreshFeed() },
                         onOpenNotifications = { navController.navigate(AppRoutes.NOTIFICATIONS) },
@@ -234,7 +247,8 @@ fun RssIdeRoot(
                         onOpenOriginalUrl = { url -> BrowserHelper.openUrl(context, url) },
                         onSharePublication = { pub ->
                             ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title)
-                        }
+                        },
+                        onToggleTranslation = { pub -> viewModel.togglePublicationTranslation(pub) }
                     )
                 }
 
@@ -244,23 +258,39 @@ fun RssIdeRoot(
                         state = exploreState,
                         isOnline = isOnline,
                         allowNetworkImages = allowNetworkImages,
+                        textTranslations = textTranslations,
                         listState = exploreListState,
                         onQueryChange = { viewModel.exploreController.onQueryChanged(it) },
                         onSubmitSearch = { viewModel.exploreController.submitSearchNow(it) },
                         onClearQuery = { viewModel.exploreController.clearQuery() },
+                        onCategorySelected = { viewModel.exploreController.onCategorySelected(it) },
+                        onRefreshExplore = { viewModel.exploreController.refreshExplore(force = true) },
                         onDeleteHistoryItem = { viewModel.exploreController.deleteHistoryQuery(it) },
                         onClearAllHistory = { viewModel.exploreController.clearAllHistory() },
                         onOpenManualSubscribe = { viewModel.openManualSubscribeDialog() },
                         onOpenPublicProfile = { uname ->
                             navController.navigate(AppRoutes.publicProfile(uname))
                         },
+                        onOpenPostDetail = { postId ->
+                            viewModel.resolveAndOpenRemotePost(
+                                postIdOrUrl = postId,
+                                onReady = { resolvedPubId ->
+                                    navController.navigate(AppRoutes.publicationDetail(resolvedPubId))
+                                }
+                            )
+                        },
+                        onOpenExternalUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        onShareUrl = { url, title -> ShareHelper.shareUrl(context, url, title) },
                         onFollowUser = { uname, isGhost ->
                             viewModel.exploreController.followUser(uname, isGhost) {
                                 viewModel.maybeRequestNotificationPermissionContextually()
                                 viewModel.emitSnackbar(subscribedSuccess.replace("%s", uname))
                             }
                         },
-                        onOpenFollowingTab = { navigateToPrimary(PrimaryDestination.FOLLOWING) }
+                        onOpenFollowingTab = { navigateToPrimary(PrimaryDestination.FOLLOWING) },
+                        onToggleTextTranslation = { key, rawText ->
+                            viewModel.toggleTextTranslation(key, rawText)
+                        }
                     )
                 }
 
@@ -297,6 +327,11 @@ fun RssIdeRoot(
                     OwnProfileScreen(
                         account = currentAccount,
                         enrichedCard = ownEnrichedProfile,
+                        ownPublications = ownProfilePublications,
+                        isLoadingOwnPosts = isLoadingOwnPosts,
+                        ownPostsErrorMessage = ownPostsError?.let { localizedErrorMessage(it) },
+                        postTranslations = postTranslations,
+                        textTranslations = textTranslations,
                         localSubscriptionsCount = activeSubCount,
                         cachedPublicationsCount = totalCachedCount,
                         unreadCount = unreadPubCount,
@@ -304,11 +339,20 @@ fun RssIdeRoot(
                         isOnline = isOnline,
                         allowNetworkImages = allowNetworkImages,
                         onRefreshProfile = { viewModel.refreshOwnProfile() },
+                        onRefreshOwnPosts = { viewModel.refreshOwnProfilePosts(force = true) },
                         onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
                         onSignIn = { viewModel.startOAuth(context) },
                         onSignOut = { wipe -> viewModel.signOut(wipe) },
                         onOpenUrl = { url -> BrowserHelper.openUrl(context, url) },
-                        onShareProfile = { url -> ShareHelper.shareUrl(context, url) }
+                        onShareProfile = { url -> ShareHelper.shareUrl(context, url) },
+                        onOpenPublicationDetail = { pub ->
+                            viewModel.openDirectPublicationPreview(pub) { resolvedPubId ->
+                                navController.navigate(AppRoutes.publicationDetail(resolvedPubId))
+                            }
+                        },
+                        onSharePublication = { pub -> ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title) },
+                        onTogglePostTranslation = { pub -> viewModel.togglePublicationTranslation(pub) },
+                        onToggleBioTranslation = { key, bioText -> viewModel.toggleTextTranslation(key, bioText) }
                     )
                 }
 
@@ -339,6 +383,8 @@ fun RssIdeRoot(
                         profile = profile,
                         subscription = sub,
                         cachedPublications = cachedPosts,
+                        postTranslations = postTranslations,
+                        textTranslations = textTranslations,
                         isLoading = isLoading,
                         isSubscribing = isSubscribing,
                         errorMessage = profileError?.let { localizedErrorMessage(it) },
@@ -374,7 +420,9 @@ fun RssIdeRoot(
                         },
                         onSharePublication = { pub ->
                             ShareHelper.shareUrl(context, pub.canonicalUrl, pub.title)
-                        }
+                        },
+                        onTogglePostTranslation = { pub -> viewModel.togglePublicationTranslation(pub) },
+                        onToggleBioTranslation = { key, bioText -> viewModel.toggleTextTranslation(key, bioText) }
                     )
                 }
 
@@ -389,6 +437,8 @@ fun RssIdeRoot(
                     PublicationDetailScreen(
                         publication = publication,
                         allowNetworkImages = allowNetworkImages,
+                        translationState = publication?.publicationId?.let { postTranslations[it] },
+                        onToggleTranslation = { pub -> viewModel.togglePublicationTranslation(pub) },
                         onBack = { navController.popBackStack() },
                         onMarkRead = { read -> viewModel.setPublicationRead(pubId, read) },
                         onOpenAuthor = { uname -> navController.navigate(AppRoutes.publicProfile(uname)) },
@@ -401,13 +451,20 @@ fun RssIdeRoot(
                     NotificationsScreen(
                         notifications = notifications,
                         allowNetworkImages = allowNetworkImages,
+                        permissionGranted = diagnosticsSnapshot.notificationPermissionGranted,
+                        appNotificationsEnabled = diagnosticsSnapshot.appNotificationsEnabled,
+                        postsChannelEnabled = diagnosticsSnapshot.postsChannelEnabled,
+                        globalNotificationsEnabled = settings.globalNotificationsEnabled,
                         onBack = { navController.popBackStack() },
                         onOpenPublication = { item ->
                             viewModel.markNotificationRead(item.notificationId)
                             navController.navigate(AppRoutes.publicationDetail(item.publicationId))
                         },
                         onMarkAllRead = { viewModel.markAllNotificationsRead() },
-                        onClearHistory = { viewModel.clearNotificationHistory() }
+                        onClearHistory = { viewModel.clearNotificationHistory() },
+                        onRequestPermission = onRequestNotificationPermission,
+                        onOpenSystemSettings = { BrowserHelper.openAppNotificationSettings(context) },
+                        onOpenDiagnostics = { navController.navigate(AppRoutes.DIAGNOSTICS) }
                     )
                 }
 
@@ -416,7 +473,9 @@ fun RssIdeRoot(
                     SettingsScreen(
                         settings = settings,
                         account = currentAccount,
+                        diagnosticsSnapshot = diagnosticsSnapshot,
                         onBack = { navController.popBackStack() },
+                        onAppLanguageChange = viewModel::setAppLanguage,
                         onThemeModeChange = viewModel::setThemeMode,
                         onDynamicColorsChange = viewModel::setDynamicColors,
                         onGlassEnabledChange = viewModel::setGlassEnabled,
@@ -445,6 +504,9 @@ fun RssIdeRoot(
                         onOpenSystemNotificationSettings = {
                             BrowserHelper.openAppNotificationSettings(context)
                         },
+                        onRequestNotificationPermission = onRequestNotificationPermission,
+                        onRunManualSyncCheck = { viewModel.runManualSyncDiagnostics() },
+                        onSendTestNotification = { viewModel.sendTestNotification() },
                         onSignIn = { viewModel.startOAuth(context) },
                         onOpenAppLinkSettings = { BrowserHelper.openAppByDefaultSettings(context) },
                         onPasteCallbackUrl = { showPasteCallbackDialog = true },
@@ -460,7 +522,10 @@ fun RssIdeRoot(
                     DiagnosticsScreen(
                         snapshot = diagnosticsSnapshot,
                         onBack = { navController.popBackStack() },
-                        onRunApiChecks = { viewModel.runDiagnosticsApiChecks() }
+                        onRunApiChecks = { viewModel.runDiagnosticsApiChecks() },
+                        onRequestNotificationPermission = onRequestNotificationPermission,
+                        onRunManualSyncCheck = { viewModel.runManualSyncDiagnostics() },
+                        onSendTestNotification = { viewModel.sendTestNotification() }
                     )
                 }
             }

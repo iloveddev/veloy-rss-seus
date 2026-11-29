@@ -5,14 +5,19 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.RssIdeApplication
 import kg.fs.veylo.rss.auth.AuthProgressState
 import kg.fs.veylo.rss.core.network.NetworkConfig
 import kg.fs.veylo.rss.core.utils.AppError
 import kg.fs.veylo.rss.core.utils.AppResult
 import kg.fs.veylo.rss.core.utils.BrowserHelper
+import kg.fs.veylo.rss.core.utils.LocaleHelper
 import kg.fs.veylo.rss.data.local.database.SettingsDataStore
+import kg.fs.veylo.rss.data.remote.translation.TranslatedPublicationState
+import kg.fs.veylo.rss.data.repository.SyncRunSummary
 import kg.fs.veylo.rss.domain.AccountProfile
+import kg.fs.veylo.rss.domain.AppLanguage
 import kg.fs.veylo.rss.domain.CacheRetention
 import kg.fs.veylo.rss.domain.FeedPublication
 import kg.fs.veylo.rss.domain.GlassIntensity
@@ -23,6 +28,9 @@ import kg.fs.veylo.rss.domain.SyncInterval
 import kg.fs.veylo.rss.domain.TextSizePreset
 import kg.fs.veylo.rss.domain.ThemeMode
 import kg.fs.veylo.rss.domain.UserSettings
+import kg.fs.veylo.rss.notifications.RssNotificationManager
+import kg.fs.veylo.rss.sync.WorkStateCode
+import kg.fs.veylo.rss.ui.screens.diagnostics.ApiDiagStatus
 import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsSnapshot
 import kg.fs.veylo.rss.ui.screens.explore.ExploreController
 import kotlinx.coroutines.CancellationException
@@ -37,8 +45,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class PostTranslationUiState(
+    val isTranslating: Boolean = false,
+    val translated: TranslatedPublicationState? = null,
+    val showTranslated: Boolean = false,
+    val error: AppError? = null
+)
+
+data class TextTranslationUiState(
+    val isTranslating: Boolean = false,
+    val translatedText: String? = null,
+    val showTranslated: Boolean = false,
+    val error: AppError? = null
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -51,11 +75,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val syncScheduler = container.syncScheduler
     private val notificationManager = container.notificationManager
     private val networkMonitor = container.networkMonitor
+    private val seusExploreClient = container.seusExploreClient
+    private val ownPostsCache = container.ownPostsCache
+    private val translationClient = container.translationClient
 
     val exploreController = ExploreController(
         scope = viewModelScope,
         profileRepository = profileRepository,
-        feedRepository = feedRepository
+        feedRepository = feedRepository,
+        mcpSearchClient = container.mcpSearchClient,
+        seusExploreClient = seusExploreClient
     )
 
     val settings: StateFlow<UserSettings> = settingsDataStore.settingsFlow
@@ -111,6 +140,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    private val _ownProfilePublications = MutableStateFlow<List<FeedPublication>>(emptyList())
+    val ownProfilePublications: StateFlow<List<FeedPublication>> = _ownProfilePublications.asStateFlow()
+
+    private val _isLoadingOwnPosts = MutableStateFlow(false)
+    val isLoadingOwnPosts: StateFlow<Boolean> = _isLoadingOwnPosts.asStateFlow()
+
+    private val _ownPostsError = MutableStateFlow<AppError?>(null)
+    val ownPostsError: StateFlow<AppError?> = _ownPostsError.asStateFlow()
+
+    private val _remotePublications = MutableStateFlow<Map<String, FeedPublication>>(emptyMap())
+
+    private val _postTranslations = MutableStateFlow<Map<String, PostTranslationUiState>>(emptyMap())
+    val postTranslations: StateFlow<Map<String, PostTranslationUiState>> = _postTranslations.asStateFlow()
+
+    private val _textTranslations = MutableStateFlow<Map<String, TextTranslationUiState>>(emptyMap())
+    val textTranslations: StateFlow<Map<String, TextTranslationUiState>> = _textTranslations.asStateFlow()
+
     private val _isRefreshingFeed = MutableStateFlow(false)
     val isRefreshingFeed: StateFlow<Boolean> = _isRefreshingFeed.asStateFlow()
 
@@ -135,61 +181,100 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _snackbarEvents = MutableSharedFlow<String>()
     val snackbarEvents = _snackbarEvents.asSharedFlow()
 
-    private val _searchApiDiagStatus = MutableStateFlow("Not tested")
-    private val _profileApiDiagStatus = MutableStateFlow("Not tested")
+    private val _searchApiDiagStatus = MutableStateFlow(ApiDiagStatus.NOT_TESTED)
+    private val _searchApiErrorCode = MutableStateFlow<String?>(null)
+    private val _profileApiDiagStatus = MutableStateFlow(ApiDiagStatus.NOT_TESTED)
+    private val _profileApiErrorCode = MutableStateFlow<String?>(null)
     private val _isCheckingApis = MutableStateFlow(false)
+    private val _isSyncingDiagnostics = MutableStateFlow(false)
+    private val _notifPermissionSignal = MutableStateFlow(0)
+
+    private var lastLoadedOwnUsername: String? = null
 
     private data class LocalDiagPart(
         val subscriptionCount: Int,
         val cachedPublicationCount: Int,
         val lastSyncTimestamp: Long?,
-        val workManagerStatus: String
+        val lastSuccessfulSyncTimestamp: Long?,
+        val workStateCode: WorkStateCode,
+        val lastNotifStatus: String?
     )
 
     private data class RemoteDiagPart(
         val lastSafeError: String?,
-        val searchApiStatus: String,
-        val profileApiStatus: String,
-        val isCheckingApis: Boolean
+        val searchApiStatus: ApiDiagStatus,
+        val searchApiErrorCode: String?,
+        val profileApiStatus: ApiDiagStatus,
+        val profileApiErrorCode: String?,
+        val isCheckingApis: Boolean,
+        val isSyncingNow: Boolean
     )
 
     private val localDiagFlow: Flow<LocalDiagPart> = combine(
         activeSubscriptionCount,
         totalCachedCount,
         settingsDataStore.lastSyncTimestampFlow,
-        syncScheduler.observeWorkStatus()
-    ) { subCount, cachedCount, lastSync, workStatus ->
-        LocalDiagPart(subCount, cachedCount, lastSync, workStatus)
+        settingsDataStore.lastSuccessfulSyncTimestampFlow,
+        syncScheduler.observeWorkStateCode(),
+        settingsDataStore.lastNotifDeliveryStatusFlow
+    ) { values ->
+        LocalDiagPart(
+            subscriptionCount = values[0] as Int,
+            cachedPublicationCount = values[1] as Int,
+            lastSyncTimestamp = values[2] as Long?,
+            lastSuccessfulSyncTimestamp = values[3] as Long?,
+            workStateCode = values[4] as WorkStateCode,
+            lastNotifStatus = values[5] as String?
+        )
     }
 
     private val remoteDiagFlow: Flow<RemoteDiagPart> = combine(
         settingsDataStore.lastSafeErrorFlow,
         _searchApiDiagStatus,
+        _searchApiErrorCode,
         _profileApiDiagStatus,
-        _isCheckingApis
-    ) { lastError, searchStatus, cardStatus, checking ->
-        RemoteDiagPart(lastError, searchStatus, cardStatus, checking)
+        _profileApiErrorCode,
+        _isCheckingApis,
+        _isSyncingDiagnostics
+    ) { values ->
+        RemoteDiagPart(
+            lastSafeError = values[0] as String?,
+            searchApiStatus = values[1] as ApiDiagStatus,
+            searchApiErrorCode = values[2] as String?,
+            profileApiStatus = values[3] as ApiDiagStatus,
+            profileApiErrorCode = values[4] as String?,
+            isCheckingApis = values[5] as Boolean,
+            isSyncingNow = values[6] as Boolean
+        )
     }
 
     val diagnosticsSnapshot: StateFlow<DiagnosticsSnapshot> = combine(
         localDiagFlow,
-        remoteDiagFlow
-    ) { local, remote ->
+        remoteDiagFlow,
+        _notifPermissionSignal
+    ) { local, remote, _ ->
         DiagnosticsSnapshot(
             subscriptionCount = local.subscriptionCount,
             cachedPublicationCount = local.cachedPublicationCount,
             lastSyncTimestamp = local.lastSyncTimestamp,
-            workManagerStatus = local.workManagerStatus,
+            lastSuccessfulSyncTimestamp = local.lastSuccessfulSyncTimestamp,
+            workStateCode = local.workStateCode,
             notificationPermissionGranted = notificationManager.hasNotificationPermission(),
+            appNotificationsEnabled = notificationManager.areAppNotificationsEnabled(),
+            postsChannelEnabled = notificationManager.isPostsChannelEnabled(),
+            lastNotificationDeliveryStatus = local.lastNotifStatus,
             lastSafeError = remote.lastSafeError,
             searchApiStatus = remote.searchApiStatus,
+            searchApiErrorCode = remote.searchApiErrorCode,
             profileApiStatus = remote.profileApiStatus,
-            isCheckingApis = remote.isCheckingApis
+            profileApiErrorCode = remote.profileApiErrorCode,
+            isCheckingApis = remote.isCheckingApis,
+            isSyncingNow = remote.isSyncingNow
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
-        DiagnosticsSnapshot(0, 0, null, "Not scheduled", false, null, "Not tested", "Not tested", false)
+        DiagnosticsSnapshot()
     )
 
     init {
@@ -198,6 +283,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 exploreController.bindAccount(id)
             }
         }
+        viewModelScope.launch {
+            currentAccount.collect { acc ->
+                val uname = acc?.takeIf { !it.isGuest }?.username?.trim()?.lowercase()
+                if (uname.isNullOrBlank()) {
+                    lastLoadedOwnUsername = null
+                    _ownProfilePublications.value = emptyList()
+                    _ownPostsError.value = null
+                } else if (uname != lastLoadedOwnUsername) {
+                    lastLoadedOwnUsername = uname
+                    val cached = ownPostsCache.load(uname)
+                    if (cached.isNotEmpty()) {
+                        _ownProfilePublications.value = cached
+                        registerRemotePublications(cached)
+                    }
+                    refreshOwnProfilePosts(force = true)
+                }
+            }
+        }
+    }
+
+    private fun localizedContext(): Context = LocaleHelper.localizedApplicationContext(getApplication())
+
+    fun refreshNotificationSystemState() {
+        notificationManager.ensureChannelsCreated()
+        _notifPermissionSignal.update { it + 1 }
     }
 
     fun allowNetworkImages(): Boolean {
@@ -254,7 +364,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut(clearLocalCache: Boolean) {
         viewModelScope.launch {
+            val uname = currentAccount.value?.username
             authRepository.signOut(clearLocalCache)
+            if (clearLocalCache && !uname.isNullOrBlank()) {
+                ownPostsCache.clear(uname)
+            }
+            _ownProfilePublications.value = emptyList()
+            lastLoadedOwnUsername = null
         }
     }
 
@@ -265,7 +381,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _feedSyncError.value = null
             val summary = feedRepository.syncAllActiveSubscriptions(
                 accountId = activeAccountId.value,
-                allowNotifications = false
+                allowNotifications = true
             )
             _feedSyncError.value = summary.lastError
             _isRefreshingFeed.value = false
@@ -274,14 +390,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshSingleSubscription(subscriptionId: Long) {
         viewModelScope.launch {
-            feedRepository.syncSingleSubscription(subscriptionId, allowNotifications = false)
+            feedRepository.syncSingleSubscription(subscriptionId, allowNotifications = true)
         }
     }
 
     fun toggleSubscriptionNotifications(subscriptionId: Long, enabled: Boolean) {
         viewModelScope.launch {
             feedRepository.setSubscriptionNotifications(subscriptionId, enabled)
-            if (enabled) maybeRequestNotificationPermissionContextually()
+            if (enabled) maybeRequestNotificationPermissionContextually(forceIfDenied = true)
         }
     }
 
@@ -317,7 +433,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _isAddingManualSub.value = false
                     _showManualSubDialog.value = false
                     _snackbarEvents.emit(successLabelTemplate(res.value.username))
-                    maybeRequestNotificationPermissionContextually()
+                    maybeRequestNotificationPermissionContextually(forceIfDenied = false)
                 }
                 is AppResult.Failure -> {
                     _isAddingManualSub.value = false
@@ -327,15 +443,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun maybeRequestNotificationPermissionContextually() {
+    fun maybeRequestNotificationPermissionContextually(forceIfDenied: Boolean = false) {
         viewModelScope.launch {
-            if (!notificationManager.hasNotificationPermission() &&
-                !settingsDataStore.hasShownNotificationRationale()
-            ) {
-                settingsDataStore.markNotificationRationaleShown()
-                _showNotificationRationale.value = true
+            if (!notificationManager.hasNotificationPermission()) {
+                val alreadyShown = settingsDataStore.hasShownNotificationRationale()
+                if (forceIfDenied || !alreadyShown) {
+                    settingsDataStore.markNotificationRationaleShown()
+                    _showNotificationRationale.value = true
+                }
             }
         }
+    }
+
+    fun requestNotificationPermissionPromptNow() {
+        _showNotificationRationale.value = true
     }
 
     fun dismissNotificationRationale() {
@@ -344,13 +465,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPublicationRead(publicationId: String, read: Boolean) {
         viewModelScope.launch {
-            feedRepository.setPublicationRead(activeAccountId.value, publicationId, read)
+            val acc = activeAccountId.value
+            feedRepository.setPublicationRead(acc, publicationId, read)
+            if (read) {
+                feedRepository.markNotificationReadByPublication(acc, publicationId)
+            }
         }
     }
 
     fun observePublicationDetail(publicationId: String): Flow<FeedPublication?> {
-        return activeAccountId.flatMapLatest { id ->
+        val dbFlow = activeAccountId.flatMapLatest { id ->
             feedRepository.observePublicationDetail(id, publicationId)
+        }
+        return combine(dbFlow, _remotePublications) { local, remoteMap ->
+            local ?: remoteMap[publicationId]
+        }
+    }
+
+    fun registerRemotePublications(pubs: List<FeedPublication>) {
+        if (pubs.isEmpty()) return
+        _remotePublications.update { map ->
+            val next = map.toMutableMap()
+            pubs.forEach { next[it.publicationId] = it }
+            next
+        }
+    }
+
+    fun openDirectPublicationPreview(publication: FeedPublication, onReady: (String) -> Unit) {
+        registerRemotePublications(listOf(publication))
+        onReady(publication.publicationId)
+    }
+
+    fun resolveAndOpenRemotePost(
+        postIdOrUrl: String,
+        onReady: (String) -> Unit,
+        onError: (AppError) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            when (val res = seusExploreClient.fetchPostDetail(postIdOrUrl)) {
+                is AppResult.Success -> {
+                    val enriched = res.value
+                    registerRemotePublications(listOf(enriched))
+                    onReady(enriched.publicationId)
+                }
+                is AppResult.Failure -> {
+                    onError(res.error)
+                    val ctx = localizedContext()
+                    _snackbarEvents.emit(ctx.getString(R.string.explore_post_load_error))
+                }
+            }
         }
     }
 
@@ -384,7 +547,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 AppResult.Failure(AppError.Unknown(t.message))
             }
             if (res is AppResult.Success) {
-                maybeRequestNotificationPermissionContextually()
+                maybeRequestNotificationPermissionContextually(forceIfDenied = false)
             }
             onDone(res)
         }
@@ -396,6 +559,122 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isRefreshingProfile.value = true
             authRepository.refreshAuthenticatedProfile()
             _isRefreshingProfile.value = false
+            refreshOwnProfilePosts(force = true)
+        }
+    }
+
+    fun refreshOwnProfilePosts(force: Boolean = true) {
+        val acc = currentAccount.value
+        val uname = acc?.takeIf { !it.isGuest }?.username?.trim()?.lowercase() ?: return
+        if (_isLoadingOwnPosts.value && !force) return
+
+        viewModelScope.launch {
+            _isLoadingOwnPosts.value = true
+            _ownPostsError.value = null
+            when (val res = feedRepository.fetchPublicRssPreview(uname, ownEnrichedProfile.value)) {
+                is AppResult.Success -> {
+                    _ownProfilePublications.value = res.value
+                    ownPostsCache.save(uname, res.value)
+                    registerRemotePublications(res.value)
+                    _ownPostsError.value = null
+                }
+                is AppResult.Failure -> {
+                    _ownPostsError.value = res.error
+                }
+            }
+            _isLoadingOwnPosts.value = false
+        }
+    }
+
+    fun togglePublicationTranslation(publication: FeedPublication) {
+        val current = _postTranslations.value[publication.publicationId]
+        if (current?.translated != null) {
+            _postTranslations.update { map ->
+                map + (publication.publicationId to current.copy(showTranslated = !current.showTranslated, error = null))
+            }
+            return
+        }
+        if (current?.isTranslating == true) return
+
+        _postTranslations.update { map ->
+            map + (publication.publicationId to PostTranslationUiState(isTranslating = true))
+        }
+
+        viewModelScope.launch {
+            val targetLang = settings.value.appLanguage
+            val res = translationClient.translatePublicationContent(
+                title = publication.title,
+                summary = publication.summary,
+                blocks = publication.blocks,
+                targetLanguage = targetLang
+            )
+            when (res) {
+                is AppResult.Success -> {
+                    _postTranslations.update { map ->
+                        map + (publication.publicationId to PostTranslationUiState(
+                            isTranslating = false,
+                            translated = res.value,
+                            showTranslated = true,
+                            error = null
+                        ))
+                    }
+                }
+                is AppResult.Failure -> {
+                    _postTranslations.update { map ->
+                        map + (publication.publicationId to PostTranslationUiState(
+                            isTranslating = false,
+                            translated = null,
+                            showTranslated = false,
+                            error = res.error
+                        ))
+                    }
+                    _snackbarEvents.emit(localizedContext().getString(R.string.translation_error))
+                }
+            }
+        }
+    }
+
+    fun toggleTextTranslation(key: String, sourceText: String) {
+        val clean = sourceText.trim()
+        if (clean.isEmpty()) return
+        val current = _textTranslations.value[key]
+        if (current?.translatedText != null) {
+            _textTranslations.update { map ->
+                map + (key to current.copy(showTranslated = !current.showTranslated, error = null))
+            }
+            return
+        }
+        if (current?.isTranslating == true) return
+
+        _textTranslations.update { map ->
+            map + (key to TextTranslationUiState(isTranslating = true))
+        }
+
+        viewModelScope.launch {
+            val targetLang = settings.value.appLanguage
+            when (val res = translationClient.translateText(clean, targetLang)) {
+                is AppResult.Success -> {
+                    _textTranslations.update { map ->
+                        map + (key to TextTranslationUiState(
+                            isTranslating = false,
+                            translatedText = res.value,
+                            showTranslated = true,
+                            error = null
+                        ))
+                    }
+                }
+                is AppResult.Failure -> {
+                    _textTranslations.update { map ->
+                        map + (key to TextTranslationUiState(
+                            isTranslating = false,
+                            translatedText = null,
+                            showTranslated = false,
+                            error = res.error
+                        ))
+                    }
+                    _snackbarEvents.emit(localizedContext().getString(R.string.translation_error))
+                }
+            }
         }
     }
 
@@ -415,7 +694,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { _snackbarEvents.emit(message) }
     }
 
-    // Settings mutations
+    fun sendTestNotification() {
+        refreshNotificationSystemState()
+        val locCtx = localizedContext()
+        val errorCode = notificationManager.sendTestNotification()
+        val message = when (errorCode) {
+            null -> locCtx.getString(R.string.notifications_test_sent)
+            RssNotificationManager.BLOCK_PERMISSION_DENIED -> locCtx.getString(R.string.diag_delivery_perm_denied)
+            RssNotificationManager.BLOCK_APP_DISABLED -> locCtx.getString(R.string.diag_delivery_app_disabled)
+            RssNotificationManager.BLOCK_CHANNEL_MUTED -> locCtx.getString(R.string.diag_delivery_channel_muted)
+            else -> locCtx.getString(R.string.diag_delivery_failed)
+        }
+        viewModelScope.launch { _snackbarEvents.emit(message) }
+        if (errorCode == RssNotificationManager.BLOCK_PERMISSION_DENIED) {
+            requestNotificationPermissionPromptNow()
+        }
+    }
+
+    fun runManualSyncDiagnostics() {
+        if (_isSyncingDiagnostics.value) return
+        viewModelScope.launch {
+            _isSyncingDiagnostics.value = true
+            val summary: SyncRunSummary = feedRepository.syncAllActiveSubscriptions(
+                accountId = activeAccountId.value,
+                allowNotifications = true
+            )
+            refreshNotificationSystemState()
+            _isSyncingDiagnostics.value = false
+            val locCtx = localizedContext()
+            val msg = if (summary.lastError != null && summary.syncedSubscriptions == 0) {
+                locCtx.getString(R.string.diag_sync_result_error)
+            } else {
+                locCtx.getString(
+                    R.string.diag_sync_result_ok,
+                    summary.syncedSubscriptions,
+                    summary.newPublicationsCount
+                )
+            }
+            _snackbarEvents.emit(msg)
+        }
+    }
+
+    // Settings & localization mutations
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            settingsDataStore.setAppLanguage(language)
+            notificationManager.ensureChannelsCreated()
+            // Clear stale in-memory translated views so the newly selected target language applies cleanly
+            _postTranslations.value = emptyMap()
+            _textTranslations.value = emptyMap()
+        }
+    }
+
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
     fun setDynamicColors(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setDynamicColors(enabled) }
     fun setGlassEnabled(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setGlassEnabled(enabled) }
@@ -426,12 +756,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setProfileEffectsEnabled(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setProfileEffectsEnabled(enabled) }
     fun setSyncInterval(interval: SyncInterval) = viewModelScope.launch {
         settingsDataStore.setSyncInterval(interval)
-        syncScheduler.applySchedule(interval)
+        settingsDataStore.setLastScheduledInterval(interval)
+        syncScheduler.applySchedule(interval, forceUpdate = true)
     }
     fun setCacheRetention(retention: CacheRetention) = viewModelScope.launch { settingsDataStore.setCacheRetention(retention) }
     fun setAutoLoadImages(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setAutoLoadImages(enabled) }
     fun setWifiOnlyMedia(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setWifiOnlyMedia(enabled) }
-    fun setGlobalNotifications(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setGlobalNotifications(enabled) }
+    fun setGlobalNotifications(enabled: Boolean) = viewModelScope.launch {
+        settingsDataStore.setGlobalNotifications(enabled)
+        if (enabled) maybeRequestNotificationPermissionContextually(forceIfDenied = true)
+    }
     fun setNotificationPreviews(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setNotificationPreviews(enabled) }
     fun setNotificationGrouping(enabled: Boolean) = viewModelScope.launch { settingsDataStore.setNotificationGrouping(enabled) }
 
@@ -448,16 +782,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_isCheckingApis.value) return
         viewModelScope.launch {
             _isCheckingApis.value = true
+            refreshNotificationSystemState()
             val mcpRes = container.mcpSearchClient.searchUsers("ilove", limit = 1)
-            _searchApiDiagStatus.value = when (mcpRes) {
-                is AppResult.Success -> "Reachable (HTTP 200)"
-                is AppResult.Failure -> "Error: ${mcpRes.error.code}"
+            when (mcpRes) {
+                is AppResult.Success -> {
+                    _searchApiDiagStatus.value = ApiDiagStatus.OK
+                    _searchApiErrorCode.value = null
+                }
+                is AppResult.Failure -> {
+                    _searchApiDiagStatus.value = ApiDiagStatus.ERROR
+                    _searchApiErrorCode.value = mcpRes.error.code
+                }
             }
 
             val cardRes = container.userCardClient.fetchUserCard("ilove")
-            _profileApiDiagStatus.value = when (cardRes) {
-                is AppResult.Success -> "Reachable (HTTP 200)"
-                is AppResult.Failure -> "Error: ${cardRes.error.code}"
+            when (cardRes) {
+                is AppResult.Success -> {
+                    _profileApiDiagStatus.value = ApiDiagStatus.OK
+                    _profileApiErrorCode.value = null
+                }
+                is AppResult.Failure -> {
+                    _profileApiDiagStatus.value = ApiDiagStatus.ERROR
+                    _profileApiErrorCode.value = cardRes.error.code
+                }
             }
             _isCheckingApis.value = false
         }

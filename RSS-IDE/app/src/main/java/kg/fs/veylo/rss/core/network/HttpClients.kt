@@ -73,6 +73,10 @@ class HttpClients {
     val mediaClient: OkHttpClient by lazy {
         baseBuilder(followRedirects = true).build()
     }
+
+    val translationClient: OkHttpClient by lazy {
+        baseBuilder(followRedirects = false).build()
+    }
 }
 
 fun Response.readBodyLimited(maxBytes: Long): String {

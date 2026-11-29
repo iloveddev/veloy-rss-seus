@@ -26,7 +26,9 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.MarkEmailUnread
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +47,7 @@ import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.domain.DateValidity
 import kg.fs.veylo.rss.domain.FeedPublication
+import kg.fs.veylo.rss.ui.PostTranslationUiState
 import kg.fs.veylo.rss.ui.components.common.EmptyOrErrorState
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
@@ -56,6 +59,8 @@ import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 fun PublicationDetailScreen(
     publication: FeedPublication?,
     allowNetworkImages: Boolean,
+    translationState: PostTranslationUiState?,
+    onToggleTranslation: (FeedPublication) -> Unit,
     onBack: () -> Unit,
     onMarkRead: (Boolean) -> Unit,
     onOpenAuthor: (String) -> Unit,
@@ -70,6 +75,11 @@ fun PublicationDetailScreen(
             onMarkRead(true)
         }
     }
+
+    val showingTranslated = translationState?.showTranslated == true && translationState.translated != null
+    val displayTitle = if (showingTranslated) translationState!!.translated!!.title else publication?.title.orEmpty()
+    val displaySummary = if (showingTranslated) translationState!!.translated!!.summary else publication?.summary.orEmpty()
+    val displayBlocks = if (showingTranslated) translationState!!.translated!!.blocks else publication?.blocks.orEmpty()
 
     Column(
         modifier = modifier
@@ -94,6 +104,27 @@ fun PublicationDetailScreen(
             },
             actions = {
                 if (publication != null) {
+                    IconButton(
+                        onClick = { onToggleTranslation(publication) },
+                        enabled = translationState?.isTranslating != true
+                    ) {
+                        if (translationState?.isTranslating == true) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Translate,
+                                contentDescription = if (showingTranslated) {
+                                    stringResource(R.string.publication_show_original)
+                                } else {
+                                    stringResource(R.string.publication_translate)
+                                },
+                                tint = if (showingTranslated) scheme.primary else scheme.onSurface
+                            )
+                        }
+                    }
                     IconButton(onClick = { onMarkRead(!publication.isRead) }) {
                         Icon(
                             imageVector = if (publication.isRead) {
@@ -170,30 +201,69 @@ fun PublicationDetailScreen(
                 }
 
                 Text(
-                    text = publication.title,
+                    text = displayTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface
                 )
 
-                Text(
-                    text = fullDate,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = fullDate,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { onToggleTranslation(publication) },
+                        enabled = translationState?.isTranslating != true,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = scheme.onSurface
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = when {
+                                translationState?.isTranslating == true -> stringResource(R.string.publication_translating)
+                                showingTranslated -> stringResource(R.string.publication_show_original)
+                                else -> stringResource(R.string.publication_translate)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurface
+                        )
+                    }
+                }
+
+                if (showingTranslated) {
+                    Text(
+                        text = stringResource(R.string.publication_translated_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
 
                 HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
 
-                if (publication.blocks.isNotEmpty()) {
+                if (displayBlocks.isNotEmpty()) {
                     SanitizedContentRenderer(
-                        blocks = publication.blocks,
+                        blocks = displayBlocks,
                         allowNetworkImages = allowNetworkImages,
                         onOpenUrl = onOpenOriginalUrl,
                         compactMode = false
                     )
-                } else if (publication.summary.isNotBlank()) {
+                } else if (displaySummary.isNotBlank()) {
                     Text(
-                        text = publication.summary,
+                        text = displaySummary,
                         style = MaterialTheme.typography.bodyLarge,
                         color = scheme.onSurface
                     )

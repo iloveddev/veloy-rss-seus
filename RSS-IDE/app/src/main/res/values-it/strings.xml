@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Veylo</string>
+    <string name="developer_name">IDE Labs</string>
+    <string name="community_name">Comunità S.EUS</string>
+
+    <!-- Navigation -->
+    <string name="nav_feed">Feed</string>
+    <string name="nav_explore">Esplora</string>
+    <string name="nav_following">Seguiti</string>
+    <string name="nav_profile">Profilo</string>
+
+    <!-- Common -->
+    <string name="action_retry">Riprova</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_confirm">Conferma</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_refresh">Aggiorna</string>
+    <string name="action_share">Condividi</string>
+    <string name="action_open_original">Apri su S.EUS</string>
+    <string name="action_open_in_browser">Apri nel browser</string>
+    <string name="action_copy_url">Copia URL RSS</string>
+    <string name="action_settings">Impostazioni</string>
+    <string name="action_notifications">Notifiche</string>
+    <string name="action_follow">Segui</string>
+    <string name="action_following">Seguito</string>
+    <string name="action_unfollow">Smetti di seguire</string>
+    <string name="action_add_manual">Aggiungi manualmente</string>
+    <string name="offline_banner">Modalità offline — contenuti dalla cache</string>
+    <string name="copied_to_clipboard">Copiato negli appunti</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_subtitle">Lettore RSS indipendente per la comunità S.EUS</string>
+    <string name="onboarding_bullet_public">Legge i feed RSS pubblici di S.EUS senza modificare il tuo account ufficiale.</string>
+    <string name="onboarding_bullet_local">Le iscrizioni restano locali sul dispositivo e si sincronizzano in background.</string>
+    <string name="onboarding_bullet_readonly">Rigorosamente in sola lettura — Veylo non invia post, Mi piace o risposte.</string>
+    <string name="onboarding_bullet_optional">L\'accesso con S.EUS è facoltativo; la modalità ospite funziona subito.</string>
+    <string name="onboarding_continue_seus">Continua con S.EUS</string>
+    <string name="onboarding_continue_guest">Continua come ospite</string>
+    <string name="onboarding_privacy">Informativa sulla privacy</string>
+    <string name="onboarding_terms">Termini di servizio</string>
+    <string name="onboarding_conditions">Condizioni d\'uso</string>
+    <string name="legal_english_fallback_note">I documenti legali per questa lingua sono mostrati in inglese.</string>
+    <string name="onboarding_auth_in_progress">In attesa dell\'autorizzazione S.EUS…</string>
+    <string name="onboarding_auth_helper">Se Chrome non apre Veylo automaticamente su veylo.fs.kg, attiva Apertura predefinita o incolla l\'URL di ritorno.</string>
+    <string name="auth_open_applink_settings">Attiva link (veylo.fs.kg)</string>
+    <string name="auth_paste_callback_cta">Incolla URL di ritorno</string>
+    <string name="auth_paste_callback_title">Completa accesso S.EUS</string>
+    <string name="auth_paste_callback_body">Copia l\'indirizzo completo https://veylo.fs.kg/oauth/callback?… mostrato nel browser dopo l\'autorizzazione e incollalo qui.</string>
+    <string name="auth_paste_callback_hint">https://veylo.fs.kg/oauth/callback?code=…</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Veylo</string>
+    <string name="feed_empty_title">La tua cronologia è vuota</string>
+    <string name="feed_empty_body">Segui localmente i membri della comunità S.EUS o aggiungi un feed RSS individuale per iniziare a leggere.</string>
+    <string name="feed_explore_users">Esplora utenti</string>
+    <string name="feed_read_more">Leggi tutto</string>
+    <string name="feed_read_less">Mostra meno</string>
+    <string name="feed_open_detail">Leggi post completo</string>
+    <string name="feed_mark_read">Segna come letto</string>
+    <string name="feed_mark_unread">Segna come non letto</string>
+    <string name="feed_unread_badge">Non letto</string>
+    <string name="feed_date_approximate">Data approssimativa</string>
+    <string name="feed_date_unavailable">Data non disponibile</string>
+    <string name="feed_restricted_title">Sezione limitata</string>
+    <string name="feed_restricted_body">Parte di questo contenuto richiede una risposta o è limitata su S.EUS. Apri il post originale per vederlo.</string>
+    <string name="feed_sync_complete">Feed aggiornato</string>
+    <string name="feed_guest_banner">Modalità ospite locale — segui i membri via RSS o accedi con S.EUS in qualsiasi momento.</string>
+
+    <!-- Explore -->
+    <string name="explore_title">Esplora</string>
+    <string name="explore_search_hint">Cerca su S.EUS…</string>
+    <string name="explore_clear_search">Cancella ricerca</string>
+    <string name="explore_history_title">Ricerche recenti</string>
+    <string name="explore_clear_history">Cancella</string>
+    <string name="explore_empty_title">Scopri contenuti su S.EUS</string>
+    <string name="explore_empty_body">Esplora post recenti, utenti, argomenti o comunità su S.EUS, oppure iscriviti direttamente tramite RSS.</string>
+    <string name="explore_no_results">Nessun risultato per \"%1$s\".</string>
+    <string name="explore_query_too_long">Le ricerche sono limitate a 80 caratteri.</string>
+    <string name="explore_ghost_badge">Federato</string>
+    <string name="explore_ghost_unsupported">Gli account federati potrebbero non avere un feed RSS S.EUS individuale.</string>
+    <string name="explore_rate_limited">Limite ricerche raggiunto. Attendi un attimo e riprova.</string>
+    <string name="explore_tab_posts">Post</string>
+    <string name="explore_tab_users">Utenti</string>
+    <string name="explore_tab_topics">Argomenti</string>
+    <string name="explore_tab_communities">Comunità</string>
+    <string name="explore_tab_comments">Commenti</string>
+    <string name="explore_public_feed_header">Feed pubblico recente di S.EUS</string>
+    <string name="explore_boards_empty">Nessuna comunità disponibile al momento</string>
+    <string name="explore_feed_error_body">Impossibile caricare i contenuti pubblici di S.EUS. Controlla la connessione o riprova tra poco.</string>
+    <string name="explore_board_posts_count">%1$d post</string>
+    <string name="explore_comment_author_fallback">Membro S.EUS</string>
+    <string name="explore_post_load_error">Impossibile caricare il post completo da S.EUS.</string>
+
+    <!-- Manual Subscription -->
+    <string name="manual_sub_title">Aggiungi iscrizione RSS</string>
+    <string name="manual_sub_hint">Username, @handle o https://s.eus/utente/feed.xml</string>
+    <string name="manual_sub_helper">Sono supportati solo i feed verificati https://s.eus/{utente}/feed.xml.</string>
+    <string name="manual_sub_submit">Convalida e segui</string>
+    <string name="manual_sub_validating">Convalida del feed RSS…</string>
+    <string name="manual_sub_success">Iscritto a @%1$s</string>
+    <string name="manual_sub_already_subscribed">Segui già @%1$s</string>
+
+    <!-- Following -->
+    <string name="following_title">Seguiti</string>
+    <string name="following_empty_title">Nessuna iscrizione locale</string>
+    <string name="following_empty_body">Scopri membri in Esplora o aggiungi un utente manualmente. Le iscrizioni locali non modificano i tuoi seguiti ufficiali su S.EUS.</string>
+    <string name="following_posts_count">%1$d post in cache</string>
+    <string name="following_last_sync">Ultima sinc.: %1$s</string>
+    <string name="following_never_synced">Mai sincronizzato</string>
+    <string name="following_notifications_on">Notifiche attive</string>
+    <string name="following_notifications_off">Notifiche disattivate</string>
+    <string name="following_status_healthy">Feed attivo</string>
+    <string name="following_status_unavailable">Feed non disponibile</string>
+    <string name="following_status_error">Errore di sinc.</string>
+    <string name="following_view_rss">Mostra URL RSS</string>
+    <string name="following_rss_dialog_title">URL del feed RSS</string>
+    <string name="following_unfollow_title">Smettere di seguire @%1$s?</string>
+    <string name="following_unfollow_body">Sincronizzazione e notifiche per @%1$s verranno interrotte. Cosa fare con i post nella cache?</string>
+    <string name="following_unfollow_delete">Smetti di seguire ed elimina cache</string>
+    <string name="following_unfollow_archive">Smetti di seguire e archivia cache</string>
+    <string name="following_archived_section">Cache locale archiviata</string>
+    <string name="following_archived_badge">Archiviato</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profilo</string>
+    <string name="profile_guest_title">Modalità ospite</string>
+    <string name="profile_guest_subtitle">Lettura locale senza sessione S.EUS</string>
+    <string name="profile_sign_in_cta">Accedi con S.EUS</string>
+    <string name="profile_sign_out">Esci</string>
+    <string name="profile_sign_out_title">Disconnettersi da S.EUS?</string>
+    <string name="profile_sign_out_body">I token OAuth salvati verranno rimossi da questo dispositivo. Vuoi mantenere i post pubblici nella cache?</string>
+    <string name="profile_sign_out_keep">Esci e conserva cache</string>
+    <string name="profile_sign_out_wipe">Esci ed elimina cache</string>
+    <string name="profile_official_stats">Statistiche ufficiali S.EUS</string>
+    <string name="profile_local_stats">Statistiche locali Veylo</string>
+    <string name="profile_stat_posts">Post</string>
+    <string name="profile_stat_followers">Follower</string>
+    <string name="profile_stat_following">Seguiti</string>
+    <string name="profile_stat_likes">Mi piace</string>
+    <string name="profile_stat_masked">Nascosto</string>
+    <string name="profile_stat_local_subs">Iscrizioni</string>
+    <string name="profile_stat_cached_posts">In cache</string>
+    <string name="profile_stat_unread_posts">Non letti</string>
+    <string name="profile_staff_badge">Staff</string>
+    <string name="profile_level_format">Lv. %1$d · %2$s</string>
+    <string name="profile_joined">Iscritto dal %1$s</string>
+    <string name="profile_website">Sito web</string>
+    <string name="profile_github">GitHub</string>
+    <string name="profile_rss">RSS</string>
+    <string name="profile_tab_overview">Panoramica</string>
+    <string name="profile_cached_posts_title">Post RSS nella cache</string>
+    <string name="profile_no_cached_posts">Nessun post RSS in cache per @%1$s.</string>
+    <string name="profile_managed_boards">Bacheche gestite</string>
+    <string name="profile_managed_topics">Argomenti gestiti</string>
+    <string name="profile_import_guest_title">Importare le iscrizioni ospite?</string>
+    <string name="profile_import_guest_body">Hai %1$d iscrizioni locali in modalità ospite. Vuoi importarle nel profilo locale Veylo del tuo account S.EUS?</string>
+    <string name="profile_import_guest_confirm">Importa</string>
+    <string name="profile_import_guest_skip">Mantieni separate</string>
+    <string name="profile_own_posts_title">I tuoi post su S.EUS</string>
+    <string name="profile_own_posts_subtitle">Feed pubblico di @%1$s</string>
+    <string name="profile_own_posts_empty">Nessun post pubblico ancora trovato nel feed di @%1$s.</string>
+    <string name="profile_translate_bio">Traduci bio</string>
+
+    <!-- Publication & Translation -->
+    <string name="publication_title">Pubblicazione</string>
+    <string name="publication_source_link">Vedi originale su S.EUS</string>
+    <string name="publication_categories">Categorie</string>
+    <string name="publication_translate">Traduci</string>
+    <string name="publication_translating">Traduzione…</string>
+    <string name="publication_show_original">Mostra originale</string>
+    <string name="publication_translated_badge">Tradotto</string>
+    <string name="translation_error">Impossibile tradurre questo testo al momento.</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Notifiche</string>
+    <string name="notifications_empty_title">Nessuna notifica</string>
+    <string name="notifications_empty_body">Quando i feed S.EUS seguiti pubblicano nuovi contenuti durante la sincronizzazione, appariranno qui.</string>
+    <string name="notifications_mark_all_read">Segna tutto letto</string>
+    <string name="notifications_clear_history">Cancella cronologia</string>
+    <string name="notifications_clear_confirm_body">Elimina solo la cronologia delle notifiche. I post nella cache restano intatti.</string>
+    <string name="notifications_detected_at">Rilevata %1$s</string>
+    <string name="notifications_channel_posts_name">Nuove pubblicazioni</string>
+    <string name="notifications_channel_posts_desc">Avvisi quando i feed RSS di S.EUS pubblicano nuovi contenuti</string>
+    <string name="notifications_channel_sync_name">Avvisi di sincronizzazione</string>
+    <string name="notifications_channel_sync_desc">Aggiornamenti sullo stato della sincronizzazione in background</string>
+    <string name="notifications_new_post_title">Nuovo post di %1$s</string>
+    <string name="notifications_group_summary_title">%1$d nuovi post su S.EUS</string>
+    <string name="notifications_permission_title">Attiva avvisi pubblicazioni</string>
+    <string name="notifications_permission_body">Veylo controlla i tuoi feed localmente in background e ti avvisa quando trova nuovi post. La modalità Doze o i limiti della batteria possono ritardare i controlli.</string>
+    <string name="notifications_permission_allow">Consenti notifiche</string>
+    <string name="notifications_permission_later">Non ora</string>
+    <string name="notifications_enable_permission_action">Concedi permesso notifiche</string>
+    <string name="notifications_open_system_settings">Apri impostazioni di sistema</string>
+    <string name="notifications_send_test_action">Invia notifica di prova</string>
+    <string name="notifications_send_test_short">Prova</string>
+    <string name="notifications_test_title">Notifica di prova Veylo</string>
+    <string name="notifications_test_body">Il canale locale per le nuove pubblicazioni funziona correttamente.</string>
+    <string name="notifications_test_sent">Notifica di prova inviata</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_section_language">Lingua e traduzione</string>
+    <string name="settings_section_feed">Feed e sincronizzazione</string>
+    <string name="settings_section_notifications">Notifiche</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_about">Informazioni</string>
+
+    <string name="settings_language_desc">Scegli la lingua dell\'interfaccia di Veylo e la lingua di destinazione per le traduzioni su richiesta.</string>
+    <string name="settings_translation_privacy_note">Toccando Traduci su un post o una bio, quel testo pubblico viene inviato senza autenticazione a MyMemory per tradurlo nella tua lingua corrente.</string>
+
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_dynamic_colors">Colori dinamici (Material You)</string>
+    <string name="settings_glass_enabled">Superfici Glassmorphism</string>
+    <string name="settings_glass_intensity">Intensità vetro</string>
+    <string name="settings_glass_low">Bassa</string>
+    <string name="settings_glass_medium">Media</string>
+    <string name="settings_glass_high">Alta</string>
+    <string name="settings_reduced_animations">Riduci animazioni</string>
+    <string name="settings_performance_mode">Modalità prestazioni</string>
+    <string name="settings_performance_mode_desc">Riduce sfocatura ed effetti avatar per uno scorrimento fluido</string>
+    <string name="settings_text_size">Dimensione testo</string>
+    <string name="settings_text_small">Compatto</string>
+    <string name="settings_text_normal">Predefinito</string>
+    <string name="settings_text_large">Grande</string>
+    <string name="settings_profile_effects">Effetti personalizzazione profilo</string>
+
+    <string name="settings_sync_interval">Intervallo di sincronizzazione</string>
+    <string name="settings_sync_15m">Ogni 15 minuti</string>
+    <string name="settings_sync_30m">Ogni 30 minuti</string>
+    <string name="settings_sync_1h">Ogni ora</string>
+    <string name="settings_sync_3h">Ogni 3 ore</string>
+    <string name="settings_sync_manual">Solo manuale</string>
+    <string name="settings_sync_note">Le attività periodiche di Android sono approssimative e soggette al risparmio energetico.</string>
+    <string name="settings_refresh_all">Aggiorna tutte le iscrizioni</string>
+    <string name="settings_cache_retention">Conservazione cache</string>
+    <string name="settings_cache_7d">7 giorni</string>
+    <string name="settings_cache_30d">30 giorni</string>
+    <string name="settings_cache_unlimited">Illimitato</string>
+    <string name="settings_auto_images">Caricamento automatico immagini</string>
+    <string name="settings_wifi_only_media">Carica contenuti multimediali solo su Wi-Fi</string>
+    <string name="settings_clear_posts_cache">Cancella post nella cache</string>
+    <string name="settings_clear_image_cache">Cancella cache immagini</string>
+
+    <string name="settings_global_notifications">Notifiche globali</string>
+    <string name="settings_notif_previews">Anteprime contenuti nelle notifiche</string>
+    <string name="settings_notif_grouping">Raggruppa avvisi multipli</string>
+    <string name="settings_manage_subs_notif">Gestisci avvisi per iscrizione</string>
+    <string name="settings_system_notif">Impostazioni notifiche Android</string>
+    <string name="settings_notif_diag_title">Diagnostica notifiche</string>
+
+    <string name="settings_current_account">Account attuale</string>
+    <string name="settings_refresh_profile">Aggiorna profilo S.EUS</string>
+    <string name="settings_import_guest">Importa iscrizioni ospite</string>
+    <string name="settings_clear_local_data">Cancella dati locali dell\'account</string>
+
+    <string name="settings_about_version">Versione %1$s</string>
+    <string name="settings_about_attribution">Client indipendente per i contenuti pubblici della comunità S.EUS. Non affiliato a S.EUS o Threads.</string>
+    <string name="settings_about_licenses">Licenze open source</string>
+    <string name="settings_licenses_body">Veylo — IDE Labs.\n\nLibrerie open source utilizzate: Jetpack Compose, Material 3, Room, WorkManager, OkHttp, Coil, AndroidX Security Crypto, DataStore e Kotlinx Serialization.</string>
+    <string name="settings_diagnostics">Diagnostica</string>
+
+    <!-- Diagnostics -->
+    <string name="diagnostics_title">Diagnostica</string>
+    <string name="diagnostics_security_note">Token OAuth, verificatori PKCE e cookie privati non vengono mai mostrati.</string>
+    <string name="diagnostics_app_version">Versione app</string>
+    <string name="diagnostics_android_version">Versione Android</string>
+    <string name="diagnostics_db_status">Database locale</string>
+    <string name="diagnostics_sub_count">Iscrizioni attive</string>
+    <string name="diagnostics_post_count">Post in cache</string>
+    <string name="diagnostics_last_sync">Ultimo tentativo sinc.</string>
+    <string name="diagnostics_last_success_sync">Ultima sinc. riuscita</string>
+    <string name="diagnostics_work_status">Stato WorkManager</string>
+    <string name="diagnostics_notif_perm">Permesso notifiche</string>
+    <string name="diagnostics_notif_system_enabled">Notifiche Android app</string>
+    <string name="diagnostics_notif_channel_posts">Canale Nuove pubblicazioni</string>
+    <string name="diagnostics_notif_last_delivery">Ultima consegna locale</string>
+    <string name="diagnostics_applink_status">App Link (veylo.fs.kg)</string>
+    <string name="diagnostics_last_error">Ultimo errore non sensibile</string>
+    <string name="diagnostics_search_api">API Ricerca (POST /api/mcp-public)</string>
+    <string name="diagnostics_card_api">API Profilo (GET /api/users/{u}/card)</string>
+    <string name="diagnostics_run_checks">Verifica connettività API</string>
+    <string name="diagnostics_run_sync_now">Esegui sincronizzazione ora</string>
+    <string name="diagnostics_run_sync_short">Sincronizza</string>
+    <string name="diagnostics_granted">Concesso</string>
+    <string name="diagnostics_denied">Negato</string>
+    <string name="diagnostics_enabled">Attivo</string>
+    <string name="diagnostics_disabled">Disattivato</string>
+    <string name="diagnostics_none">Nessuno</string>
+
+    <string name="diag_db_active">Room SQLite attivo</string>
+    <string name="diag_work_scheduled">Programmato (in attesa)</string>
+    <string name="diag_work_running">In esecuzione</string>
+    <string name="diag_work_succeeded">Completato</string>
+    <string name="diag_work_waiting_network">In attesa di rete</string>
+    <string name="diag_work_manual_only">Solo manuale</string>
+    <string name="diag_work_failed">Errore</string>
+    <string name="diag_work_not_scheduled">Non programmato</string>
+    <string name="diag_applink_verified">Verificato</string>
+    <string name="diag_applink_selected">Selezionato dall\'utente</string>
+    <string name="diag_applink_unverified">Non verificato</string>
+    <string name="diag_applink_unavailable">Non disponibile</string>
+    <string name="diag_applink_legacy">Android &lt; 12</string>
+    <string name="diag_delivery_delivered">Inviata</string>
+    <string name="diag_delivery_muted_global">Disattivata globalmente</string>
+    <string name="diag_delivery_inactive_account">Account inattivo</string>
+    <string name="diag_delivery_perm_denied">Permesso di sistema mancante</string>
+    <string name="diag_delivery_app_disabled">Bloccata su Android</string>
+    <string name="diag_delivery_channel_muted">Canale silenziato su Android</string>
+    <string name="diag_delivery_failed">Invio fallito</string>
+    <string name="diag_not_tested">Non testato</string>
+    <string name="diag_reachable_ok">OK (raggiungibile)</string>
+    <string name="diag_api_error_fmt">Errore (%1$s)</string>
+    <string name="diag_sync_result_ok">Sincronizzate %1$d iscrizioni · %2$d novità</string>
+    <string name="diag_sync_result_error">Sincronizzazione terminata con errore di rete o RSS</string>
+
+    <!-- Errors -->
+    <string name="error_no_internet">Nessuna connessione internet. Contenuti dalla cache se disponibili.</string>
+    <string name="error_invalid_username">Inserisci un nome utente S.EUS valido o un URL RSS (s.eus).</string>
+    <string name="error_user_not_found">Utente o feed RSS non trovato (HTTP 404).</string>
+    <string name="error_forbidden">Accesso limitato dal server (HTTP 403).</string>
+    <string name="error_rate_limited">Limite richieste raggiunto (HTTP 429). Riprova più tardi.</string>
+    <string name="error_server">Errore del server S.EUS. I dati nella cache sono stati conservati.</string>
+    <string name="error_timeout">Richiesta scaduta. Controlla la connessione e riprova.</string>
+    <string name="error_invalid_rss">La risposta non è un feed RSS 2.0 valido.</string>
+    <string name="error_oauth_denied">Autorizzazione S.EUS annullata o negata.</string>
+    <string name="error_oauth_state">Controllo sicurezza fallito: stato OAuth non valido o scaduto.</string>
+    <string name="error_oauth_token">Impossibile completare l\'accesso con S.EUS.</string>
+    <string name="error_generic">Qualcosa è andato storto. Riprova.</string>
+</resources>

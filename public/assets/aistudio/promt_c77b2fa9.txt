@@ -1,0 +1,526 @@
+VEYLO — Actualización integral de la aplicación Android
+
+La aplicación RSS IDE ya funciona correctamente en sus funcionalidades principales, incluyendo OAuth, perfiles, suscripciones locales y lectura de publicaciones RSS de S.EUS.
+
+Trabaja sobre el proyecto existente. No reconstruyas la aplicación desde cero ni elimines funcionalidades que ya funcionan.
+
+1. Nueva identidad: Veylo
+
+Cambia el nombre de RSS IDE a Veylo en toda la aplicación.
+
+Actualiza:
+
+- Nombre visible de la aplicación.
+- Pantalla de bienvenida.
+- Splash screen.
+- Cabeceras.
+- Ajustes.
+- Estadísticas locales.
+- Notificaciones.
+- Información de la aplicación.
+- Pantallas de carga y errores.
+- Créditos y referencias internas visibles.
+
+Utiliza exclusivamente el nuevo logotipo adjunto, que representa un gato junto a una pluma estilográfica.
+
+Adapta el logotipo a:
+
+- Adaptive Icon de Android.
+- Icono del launcher.
+- Icono monocromático.
+- Splash screen.
+- Tema claro y oscuro.
+- Iconos pequeños de notificaciones, respetando los requisitos de Android.
+
+No deformes ni rediseñes innecesariamente el logotipo.
+
+Conserva:
+
+- Application ID: "kg.fs.veylo.rss"
+- Package name: "kg.fs.veylo.rss"
+- Desarrollador: IDE Labs
+- Dominio: "https://veylo.fs.kg"
+- Certificado de firma existente.
+- Configuración OAuth actual.
+- Datos y sesiones de los usuarios existentes.
+
+2. Completar la sección Explorar
+
+Implementa completamente la pestaña Explorar utilizando datos reales de S.EUS.
+
+No utilices publicaciones ficticias, usuarios de demostración ni datos estáticos.
+
+Investiga las APIs oficiales y públicas disponibles.
+
+Endpoints conocidos:
+
+- "https://s.eus/api/mcp-public"
+- "https://s.eus/api/users/{username}/card"
+- "https://s.eus/{username}/feed.xml"
+
+Herramientas MCP públicas conocidas:
+
+- "search_public_posts"
+- "search_users"
+- "search_topics"
+- "search_boards"
+- "search_everything"
+
+Consulta las herramientas y sus esquemas reales antes de implementar las solicitudes.
+
+Explorar debe permitir:
+
+- Descubrir publicaciones públicas.
+- Buscar publicaciones.
+- Buscar usuarios.
+- Buscar temas.
+- Buscar comunidades o boards, cuando la API lo permita.
+- Abrir perfiles.
+- Consultar publicaciones completas.
+- Suscribirse localmente a usuarios.
+- Actualizar resultados.
+- Visualizar imágenes, enlaces, citas y etiquetas.
+
+Implementa categorías como:
+
+- Publicaciones.
+- Usuarios.
+- Temas.
+- Comunidades.
+
+Si S.EUS no ofrece un endpoint público de descubrimiento general, implementa una experiencia de búsqueda funcional. No inventes endpoints ni simules tendencias o publicaciones recientes.
+
+Respeta los límites de solicitudes y los controles de acceso de S.EUS.
+
+Incluye estados de carga, resultados vacíos, errores de conexión y reintentos.
+
+3. Publicaciones propias en Perfil
+
+Actualmente, la pantalla Perfil muestra correctamente la información del usuario autenticado y las estadísticas locales, pero faltan sus publicaciones.
+
+Debajo de las estadísticas locales, añade una sección denominada Publicaciones.
+
+Obtén las publicaciones públicas del usuario autenticado mediante:
+
+"https://s.eus/{username}/feed.xml"
+
+Utiliza el nombre de usuario real obtenido mediante OAuth.
+
+No dependas de que el usuario esté suscrito localmente a su propia cuenta.
+
+Las publicaciones deben utilizar exactamente los mismos componentes visuales del Feed:
+
+- Avatar.
+- Nombre.
+- Insignias.
+- Fecha.
+- Título.
+- Contenido.
+- Imágenes.
+- Citas.
+- Enlaces.
+- Etiquetas.
+- Compartir.
+- Abrir en S.EUS.
+- Leer más.
+
+Implementa actualización manual, caché y estados vacíos.
+
+No confundas las publicaciones disponibles mediante RSS con el número total histórico de publicaciones de la cuenta.
+
+4. Reparación completa de las notificaciones
+
+Este punto es prioritario.
+
+Durante las pruebas reales, las publicaciones nuevas aparecen en el Feed, pero la aplicación no genera las notificaciones esperadas.
+
+Investiga la causa real antes de modificar el sistema.
+
+Revisa:
+
+- WorkManager.
+- Programación periódica.
+- Permisos de notificaciones.
+- Notification Channels.
+- Android 13, 14 y 15.
+- Restricciones de batería.
+- Ejecución en segundo plano.
+- Persistencia de suscripciones.
+- Identificación de publicaciones nuevas.
+- Comparación de GUID.
+- Caché Room.
+- Estado de sincronización.
+- Duplicación de publicaciones.
+- Errores HTTP.
+- Procesamiento RSS.
+- Reinicio del dispositivo.
+- Recreación del proceso.
+
+Comportamiento esperado
+
+Cuando un usuario al que estoy suscrito localmente publique una nueva entrada en S.EUS, Veylo debe detectarla durante la siguiente sincronización exitosa y generar una notificación.
+
+Ejemplo:
+
+Nueva publicación de Ilov
+
+RSS App!, it really worked 🔥
+
+Al pulsar la notificación, debe abrirse la publicación correspondiente dentro de Veylo, con la posibilidad de acceder a S.EUS.
+
+Requisitos técnicos
+
+- No notificar publicaciones antiguas durante la primera sincronización.
+- No generar notificaciones duplicadas.
+- No perder publicaciones nuevas por actualizar primero la caché.
+- Persistir el estado de detección.
+- Utilizar identificadores únicos y estables.
+- Gestionar correctamente varias publicaciones nuevas.
+- Permitir activar o desactivar notificaciones globalmente.
+- Permitir controlar notificaciones por suscripción.
+- Respetar las preferencias de Android.
+- Gestionar correctamente la denegación de permisos.
+- No utilizar servicios permanentes innecesarios.
+- No implementar mecanismos abusivos para mantener el proceso activo.
+
+WorkManager permite un intervalo periódico mínimo de 15 minutos y Android puede retrasar su ejecución.
+
+No prometas notificaciones instantáneas si la infraestructura RSS no lo permite.
+
+Si S.EUS dispone de una API oficial de eventos o notificaciones push compatible con aplicaciones externas, investiga su viabilidad antes de implementarla.
+
+No introduzcas servidores de pago ni dependencias innecesarias.
+
+Diagnóstico de notificaciones
+
+Añade una sección de diagnóstico en Ajustes que muestre:
+
+- Permiso de notificaciones.
+- Estado del canal.
+- Última sincronización.
+- Última sincronización exitosa.
+- Estado de WorkManager.
+- Número de suscripciones activas.
+- Último error de sincronización, si existe.
+- Botón de sincronización manual.
+- Botón para enviar una notificación de prueba.
+
+La notificación de prueba debe distinguirse claramente de una publicación real.
+
+5. Seis idiomas completos
+
+Implementa internacionalización completa para:
+
+1. Español — "es"
+2. Japonés — "ja"
+3. Chino simplificado — "zh-Hans"
+4. Italiano — "it"
+5. Coreano — "ko"
+6. Inglés — "en"
+
+Utiliza los recursos oficiales de internacionalización de Android.
+
+No dejes textos visibles escritos directamente dentro de componentes Compose.
+
+Traduce:
+
+- Navegación.
+- Feed.
+- Explorar.
+- Perfil.
+- Siguiendo.
+- Ajustes.
+- Notificaciones.
+- Onboarding.
+- Errores.
+- Permisos.
+- Botones.
+- Estados vacíos.
+- Diálogos.
+- Información legal.
+- Diagnósticos.
+- Mensajes de sincronización.
+
+El contenido original publicado por los usuarios de S.EUS debe conservar su idioma original.
+
+No traduzcas automáticamente publicaciones, nombres de usuarios ni insignias.
+
+Selección de idioma
+
+Añade un selector personalizado en Ajustes.
+
+Debe respetar la identidad visual de Veylo:
+
+- Material You 3.
+- Glass.
+- Bordes suaves.
+- Iconografía coherente.
+- Animaciones fluidas.
+- Indicador del idioma seleccionado.
+
+Opciones visibles:
+
+- Español
+- 日本語
+- 简体中文
+- Italiano
+- 한국어
+- English
+
+Detecta el idioma del dispositivo durante el primer inicio.
+
+Si el idioma no es compatible, utiliza inglés. Si no existe información de idioma, utiliza español.
+
+Guarda la preferencia seleccionada y aplícala inmediatamente sin perder la sesión ni los datos locales.
+
+No utilices selectores web nativos ni interfaces genéricas que rompan el diseño existente.
+
+6. Integración legal
+
+Mantén los enlaces oficiales de Veylo:
+
+- Términos: "https://terms.veylo.fs.kg/terms/"
+- Condiciones: "https://terms.veylo.fs.kg/conditions/"
+- Privacidad: "https://terms.veylo.fs.kg/policyp/"
+
+Para español, inglés, chino simplificado y japonés utiliza las rutas correspondientes "/es/", "/en/", "/cn/" y "/jp/".
+
+Para italiano y coreano utiliza temporalmente la versión inglesa, indicando el idioma del documento.
+
+No inventes rutas legales inexistentes.
+
+7. Conservación del diseño
+
+Mantén la interfaz actual mostrada en las capturas adjuntas.
+
+No cambies innecesariamente:
+
+- Navbar inferior.
+- Diseño del Feed.
+- Componentes de publicaciones.
+- Perfil.
+- Insignias.
+- Animaciones existentes.
+- Estilo de botones.
+- Tema AMOLED.
+- Tema oscuro.
+- Tema claro.
+- Integración con S.EUS.
+
+Las nuevas funcionalidades deben parecer componentes originales de la aplicación.
+
+8. Pruebas obligatorias como usuario real
+
+Antes de generar la APK definitiva, realiza una compilación de desarrollo para pruebas e instala la aplicación en un emulador o dispositivo Android disponible.
+
+No te limites a revisar el código fuente.
+
+Interactúa con la aplicación como lo haría un usuario normal.
+
+Pruebas de instalación
+
+- Instalación limpia.
+- Actualización desde la versión anterior.
+- Conservación de sesión.
+- Conservación de suscripciones.
+- Conservación de caché.
+- Verificación de la firma.
+
+Pruebas de OAuth
+
+- Inicio de sesión.
+- Callback.
+- Android App Links.
+- Recuperación del perfil.
+- Cierre de sesión.
+- Cancelación de autorización.
+- Errores de conexión.
+
+Si necesitas una cuenta real para completar la prueba, solicita mi intervención. No inventes resultados.
+
+Pruebas de Explorar
+
+- Buscar usuarios reales.
+- Buscar publicaciones reales.
+- Abrir resultados.
+- Consultar perfiles.
+- Suscribirse.
+- Actualizar resultados.
+- Gestionar errores.
+
+Pruebas de Perfil
+
+- Visualizar información real.
+- Cargar publicaciones propias.
+- Mostrar imágenes.
+- Actualizar publicaciones.
+- Gestionar perfiles sin publicaciones.
+
+Pruebas de notificaciones
+
+- Permitir notificaciones.
+- Denegar notificaciones.
+- Enviar notificación de prueba.
+- Detectar una publicación nueva mediante RSS.
+- Verificar que se genera una notificación real.
+- Abrir la publicación desde la notificación.
+- Comprobar que no se duplica.
+- Probar con la aplicación en segundo plano.
+- Probar después de recrear el proceso.
+- Comprobar el comportamiento tras reiniciar el dispositivo.
+
+Utiliza pruebas controladas con fixtures RSS y, cuando sea posible, una publicación real autorizada.
+
+No confundas una notificación de prueba con una detección real de una publicación.
+
+Pruebas de idiomas
+
+Abre y utiliza la aplicación en los seis idiomas.
+
+Comprueba:
+
+- Traducciones.
+- Desbordamientos de texto.
+- Caracteres chinos, japoneses y coreanos.
+- Botones.
+- Navegación.
+- Diálogos.
+- Notificaciones.
+- Persistencia del idioma.
+
+Pruebas de interfaz
+
+- Pantallas pequeñas.
+- Pantallas grandes.
+- Tema claro.
+- Tema oscuro.
+- AMOLED.
+- Navegación.
+- Desplazamiento.
+- Carga de imágenes.
+- Accesibilidad.
+- Rendimiento.
+
+9. Control de calidad y compilación final
+
+Ejecuta las tareas de pruebas, lint y compilación correspondientes al proyecto.
+
+Corrige los errores encontrados antes de publicar el artefacto final.
+
+Conserva el certificado de firma existente y aumenta correctamente el versionCode.
+
+Versión propuesta: 1.1.0.
+
+No generes la APK definitiva hasta finalizar las comprobaciones disponibles.
+
+Si alguna prueba requiere acceso a un dispositivo físico, una cuenta real o intervención humana, indícalo claramente como pendiente.
+
+10. Entrega final
+
+Entrégame:
+
+- APK actualizada de Veylo.
+- Código fuente actualizado.
+- Resumen de cambios.
+- APIs reales utilizadas.
+- Diagnóstico de la causa original del fallo de notificaciones.
+- Resultados de pruebas.
+- Capturas de la aplicación ejecutándose.
+- Estado de los seis idiomas.
+- Confirmación del certificado de firma.
+- Lista de problemas pendientes, si existen.
+
+No inventes resultados, no elimines funcionalidades existentes y no declares una prueba exitosa si no se ha ejecutado realmente.
+
+El objetivo es entregar una aplicación funcional, no únicamente una compilación exitosa.
+
+Requisitos adicionales de internacionalización y traducción
+
+1. Centralización de idiomas
+
+Todos los idiomas de Veylo deben gestionarse desde una única sección de Ajustes → Idioma.
+
+Centraliza los recursos de traducción dentro de "app/src/main/res/":
+
+- "values/strings.xml" — Español.
+- "values-en/strings.xml" — Inglés.
+- "values-ja/strings.xml" — Japonés.
+- "values-zh-rCN/strings.xml" — Chino simplificado.
+- "values-it/strings.xml" — Italiano.
+- "values-ko/strings.xml" — Coreano.
+
+Utiliza las mismas claves de traducción en todos los archivos.
+
+No disperses traducciones entre componentes, pantallas, clases Kotlin o servicios.
+
+2. Idioma de la aplicación completamente local
+
+Las traducciones de la interfaz deben estar incluidas dentro de la APK.
+
+- No utilizar APIs para traducir la interfaz.
+- No descargar archivos de idiomas desde Internet.
+- Permitir cambiar de idioma sin conexión.
+- Guardar la preferencia localmente.
+- Aplicar el idioma a toda la aplicación.
+- Conservar la sesión, caché y suscripciones al cambiar de idioma.
+- Utilizar un selector personalizado acorde con el diseño de Veylo.
+
+3. Traducción de contenido de S.EUS
+
+Implementa un sistema de traducción bajo demanda para:
+
+- Publicaciones.
+- Títulos.
+- Comentarios públicos.
+- Respuestas públicas.
+- Descripciones de perfiles.
+
+Investiga una API pública de traducción, preferiblemente gratuita, que admita los seis idiomas de Veylo.
+
+Evalúa servicios como LibreTranslate o MyMemory, comprobando su disponibilidad real, condiciones de uso, límites y compatibilidad antes de integrarlos.
+
+No utilices endpoints privados, APIs no autorizadas ni servicios que requieran exponer claves secretas dentro de la APK.
+
+4. Experiencia de traducción
+
+Cuando una publicación o comentario esté escrito en un idioma diferente al seleccionado en Veylo, muestra un botón discreto con un icono de traducción y el texto correspondiente al idioma de la interfaz.
+
+Al pulsarlo:
+
+1. Detecta el idioma original.
+2. Traduce al idioma seleccionado en Veylo.
+3. Muestra el resultado sin abandonar la publicación.
+4. Permite alternar entre la traducción y el contenido original.
+5. Guarda temporalmente la traducción en la caché local.
+
+Conserva los enlaces, menciones, etiquetas, imágenes y estructura del contenido original.
+
+No sobrescribas el contenido original.
+
+5. Privacidad y rendimiento
+
+Informa al usuario de que el texto seleccionado se enviará a un proveedor externo de traducción.
+
+No envíes tokens OAuth, credenciales, mensajes privados ni información innecesaria al proveedor.
+
+La traducción debe ser voluntaria y ejecutarse únicamente cuando el usuario la solicite.
+
+Implementa caché, límites de solicitudes, tiempos de espera y gestión de errores.
+
+Si la API deja de funcionar, Veylo debe continuar funcionando normalmente.
+
+6. Verificación obligatoria
+
+Antes de compilar la versión definitiva:
+
+- Prueba los seis idiomas sin conexión.
+- Comprueba que todos los recursos están centralizados.
+- Verifica que no existen traducciones faltantes.
+- Prueba la traducción de publicaciones y comentarios reales.
+- Comprueba los seis idiomas de destino.
+- Prueba la caída del proveedor de traducción.
+- Verifica que la traducción no interfiere con OAuth, RSS ni las notificaciones.
+
+No declares ninguna API como gratuita, ilimitada o funcional sin comprobarlo.
+
+No modifiques las funcionalidades existentes que ya funcionan.

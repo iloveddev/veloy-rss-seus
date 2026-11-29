@@ -293,6 +293,12 @@ interface NotificationHistoryDao {
     @Query("UPDATE notification_history SET notificationReadStatus = 1 WHERE notificationId = :notificationId")
     suspend fun markAsRead(notificationId: Long)
 
+    @Query("UPDATE notification_history SET notificationReadStatus = 1 WHERE ownerAccountId = :accountId AND publicationId = :publicationId")
+    suspend fun markAsReadByPublication(accountId: String, publicationId: String)
+
+    @Query("UPDATE notification_history SET deliveryState = :state WHERE ownerAccountId = :accountId AND publicationId = :publicationId")
+    suspend fun updateDeliveryState(accountId: String, publicationId: String, state: String)
+
     @Query("UPDATE notification_history SET notificationReadStatus = 1 WHERE ownerAccountId = :accountId")
     suspend fun markAllAsRead(accountId: String)
 

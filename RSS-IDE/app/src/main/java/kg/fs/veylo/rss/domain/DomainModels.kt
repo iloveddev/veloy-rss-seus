@@ -93,6 +93,67 @@ data class ExploreUserResult(
     val isSubscribing: Boolean = false
 )
 
+enum class ExploreCategory {
+    POSTS,
+    USERS,
+    TOPICS,
+    COMMUNITIES,
+    COMMENTS
+}
+
+data class ExplorePostItem(
+    val postId: String,
+    val publicId: String?,
+    val title: String,
+    val summary: String,
+    val contentPreview: String?,
+    val imageUrl: String?,
+    val canonicalUrl: String,
+    val authorUsername: String,
+    val authorDisplayName: String,
+    val authorAvatarUrl: String?,
+    val authorNamePerk: NamePerk?,
+    val authorStaff: Boolean,
+    val publishedAtMillis: Long?,
+    val dateValidity: DateValidity,
+    val topics: List<String>,
+    val boardName: String?,
+    val boardSlug: String?,
+    val likeCount: Int,
+    val commentCount: Int,
+    val repostCount: Int,
+    val views: Int,
+    val isLocallyFollowingAuthor: Boolean = false
+)
+
+data class ExploreTopicItem(
+    val id: String,
+    val slug: String,
+    val name: String,
+    val description: String?,
+    val webUrl: String
+)
+
+data class ExploreBoardItem(
+    val id: String,
+    val slug: String,
+    val name: String,
+    val description: String?,
+    val icon: String?,
+    val colorHex: String?,
+    val coverUrl: String?,
+    val postCount: Int,
+    val webUrl: String
+)
+
+data class ExploreCommentItem(
+    val commentId: String,
+    val postId: String,
+    val excerpt: String,
+    val authorUsername: String?,
+    val createdAt: String?
+)
+
 data class SubscriptionItem(
     val subscriptionId: Long,
     val username: String,

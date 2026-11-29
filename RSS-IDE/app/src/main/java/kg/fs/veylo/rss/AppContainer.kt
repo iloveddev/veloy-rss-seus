@@ -9,12 +9,15 @@ import kg.fs.veylo.rss.core.network.HttpClients
 import kg.fs.veylo.rss.core.network.NetworkMonitor
 import kg.fs.veylo.rss.core.security.AndroidSecureTokenStorage
 import kg.fs.veylo.rss.core.security.SecureTokenStorage
+import kg.fs.veylo.rss.data.local.cache.OwnPostsCache
 import kg.fs.veylo.rss.data.local.database.RssIdeDatabase
 import kg.fs.veylo.rss.data.local.database.SettingsDataStore
+import kg.fs.veylo.rss.data.remote.explore.SeusExploreClient
 import kg.fs.veylo.rss.data.remote.mcp.McpSearchClient
 import kg.fs.veylo.rss.data.remote.oauth.OAuthClient
 import kg.fs.veylo.rss.data.remote.profile.UserCardClient
 import kg.fs.veylo.rss.data.remote.rss.RssClient
+import kg.fs.veylo.rss.data.remote.translation.TranslationClient
 import kg.fs.veylo.rss.data.repository.FeedRepository
 import kg.fs.veylo.rss.data.repository.ProfileRepository
 import kg.fs.veylo.rss.notifications.RssNotificationManager
@@ -35,6 +38,9 @@ class AppContainer(context: Context) {
     val userCardClient = UserCardClient(httpClients.userCardClient)
     val rssClient = RssClient(httpClients.rssClient)
     val oauthClient = OAuthClient(httpClients.oauthClient)
+    val seusExploreClient = SeusExploreClient(httpClients.userCardClient)
+    val ownPostsCache = OwnPostsCache(appContext)
+    val translationClient = TranslationClient(httpClients.translationClient, appContext)
 
     val profileRepository = ProfileRepository(
         mcpSearchClient = mcpSearchClient,

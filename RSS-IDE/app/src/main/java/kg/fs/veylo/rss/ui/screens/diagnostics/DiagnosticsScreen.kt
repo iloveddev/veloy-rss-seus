@@ -45,20 +45,42 @@ import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.network.NetworkConfig
 import kg.fs.veylo.rss.core.utils.BrowserHelper
 import kg.fs.veylo.rss.core.utils.DateTimeUtils
+import kg.fs.veylo.rss.sync.WorkStateCode
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 
+enum class ApiDiagStatus {
+    NOT_TESTED,
+    OK,
+    ERROR
+}
+
+private enum class AppLinkDiagState {
+    VERIFIED,
+    SELECTED,
+    UNVERIFIED,
+    UNAVAILABLE,
+    LEGACY
+}
+
 data class DiagnosticsSnapshot(
-    val subscriptionCount: Int,
-    val cachedPublicationCount: Int,
-    val lastSyncTimestamp: Long?,
-    val workManagerStatus: String,
-    val notificationPermissionGranted: Boolean,
-    val lastSafeError: String?,
-    val searchApiStatus: String,
-    val profileApiStatus: String,
-    val isCheckingApis: Boolean
+    val subscriptionCount: Int = 0,
+    val cachedPublicationCount: Int = 0,
+    val lastSyncTimestamp: Long? = null,
+    val lastSuccessfulSyncTimestamp: Long? = null,
+    val workStateCode: WorkStateCode = WorkStateCode.NOT_SCHEDULED,
+    val notificationPermissionGranted: Boolean = false,
+    val appNotificationsEnabled: Boolean = false,
+    val postsChannelEnabled: Boolean = false,
+    val lastNotificationDeliveryStatus: String? = null,
+    val lastSafeError: String? = null,
+    val searchApiStatus: ApiDiagStatus = ApiDiagStatus.NOT_TESTED,
+    val searchApiErrorCode: String? = null,
+    val profileApiStatus: ApiDiagStatus = ApiDiagStatus.NOT_TESTED,
+    val profileApiErrorCode: String? = null,
+    val isCheckingApis: Boolean = false,
+    val isSyncingNow: Boolean = false
 )
 
 @Composable
@@ -66,21 +88,55 @@ fun DiagnosticsScreen(
     snapshot: DiagnosticsSnapshot,
     onBack: () -> Unit,
     onRunApiChecks: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    onRunManualSyncCheck: () -> Unit,
+    onSendTestNotification: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scheme = MaterialTheme.colorScheme
-    var appLinkStatus by remember { mutableStateOf(resolveAppLinkStatus(context)) }
+    var appLinkState by remember { mutableStateOf(resolveAppLinkState(context)) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                appLinkStatus = resolveAppLinkStatus(context)
+                appLinkState = resolveAppLinkState(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val workLabel = when (snapshot.workStateCode) {
+        WorkStateCode.SCHEDULED -> stringResource(R.string.diag_work_scheduled)
+        WorkStateCode.RUNNING -> stringResource(R.string.diag_work_running)
+        WorkStateCode.SUCCEEDED -> stringResource(R.string.diag_work_succeeded)
+        WorkStateCode.WAITING_NETWORK -> stringResource(R.string.diag_work_waiting_network)
+        WorkStateCode.MANUAL_ONLY -> stringResource(R.string.diag_work_manual_only)
+        WorkStateCode.FAILED -> stringResource(R.string.diag_work_failed)
+        WorkStateCode.NOT_SCHEDULED -> stringResource(R.string.diag_work_not_scheduled)
+    }
+
+    val appLinkLabel = when (appLinkState) {
+        AppLinkDiagState.VERIFIED -> stringResource(R.string.diag_applink_verified)
+        AppLinkDiagState.SELECTED -> stringResource(R.string.diag_applink_selected)
+        AppLinkDiagState.UNVERIFIED -> stringResource(R.string.diag_applink_unverified)
+        AppLinkDiagState.UNAVAILABLE -> stringResource(R.string.diag_applink_unavailable)
+        AppLinkDiagState.LEGACY -> stringResource(R.string.diag_applink_legacy)
+    }
+
+    val notifDeliveryLabel = formatDeliveryStatusLabel(snapshot.lastNotificationDeliveryStatus)
+
+    val searchStatusLabel = when (snapshot.searchApiStatus) {
+        ApiDiagStatus.NOT_TESTED -> stringResource(R.string.diag_not_tested)
+        ApiDiagStatus.OK -> stringResource(R.string.diag_reachable_ok)
+        ApiDiagStatus.ERROR -> stringResource(R.string.diag_api_error_fmt, snapshot.searchApiErrorCode ?: "ERR")
+    }
+    val profileStatusLabel = when (snapshot.profileApiStatus) {
+        ApiDiagStatus.NOT_TESTED -> stringResource(R.string.diag_not_tested)
+        ApiDiagStatus.OK -> stringResource(R.string.diag_reachable_ok)
+        ApiDiagStatus.ERROR -> stringResource(R.string.diag_api_error_fmt, snapshot.profileApiErrorCode ?: "ERR")
     }
 
     Column(
@@ -106,7 +162,7 @@ fun DiagnosticsScreen(
             }
         )
 
-        SeusTopProgressBar(visible = snapshot.isCheckingApis)
+        SeusTopProgressBar(visible = snapshot.isCheckingApis || snapshot.isSyncingNow)
 
         LazyColumn(
             modifier = Modifier
@@ -140,7 +196,7 @@ fun DiagnosticsScreen(
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_db_status),
-                            value = "Room SQLite (Active)"
+                            value = stringResource(R.string.diag_db_active)
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_sub_count),
@@ -156,8 +212,13 @@ fun DiagnosticsScreen(
                                 ?: stringResource(R.string.following_never_synced)
                         )
                         DiagnosticRow(
+                            label = stringResource(R.string.diagnostics_last_success_sync),
+                            value = snapshot.lastSuccessfulSyncTimestamp?.let { DateTimeUtils.formatFullLocal(it) }
+                                ?: stringResource(R.string.following_never_synced)
+                        )
+                        DiagnosticRow(
                             label = stringResource(R.string.diagnostics_work_status),
-                            value = snapshot.workManagerStatus
+                            value = workLabel
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_notif_perm),
@@ -168,8 +229,28 @@ fun DiagnosticsScreen(
                             }
                         )
                         DiagnosticRow(
+                            label = stringResource(R.string.diagnostics_notif_system_enabled),
+                            value = if (snapshot.appNotificationsEnabled) {
+                                stringResource(R.string.diagnostics_enabled)
+                            } else {
+                                stringResource(R.string.diagnostics_disabled)
+                            }
+                        )
+                        DiagnosticRow(
+                            label = stringResource(R.string.diagnostics_notif_channel_posts),
+                            value = if (snapshot.postsChannelEnabled) {
+                                stringResource(R.string.diagnostics_enabled)
+                            } else {
+                                stringResource(R.string.diagnostics_disabled)
+                            }
+                        )
+                        DiagnosticRow(
+                            label = stringResource(R.string.diagnostics_notif_last_delivery),
+                            value = notifDeliveryLabel
+                        )
+                        DiagnosticRow(
                             label = stringResource(R.string.diagnostics_applink_status),
-                            value = appLinkStatus
+                            value = appLinkLabel
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_last_error),
@@ -177,11 +258,11 @@ fun DiagnosticsScreen(
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_search_api),
-                            value = snapshot.searchApiStatus
+                            value = searchStatusLabel
                         )
                         DiagnosticRow(
                             label = stringResource(R.string.diagnostics_card_api),
-                            value = snapshot.profileApiStatus
+                            value = profileStatusLabel
                         )
                     }
                 }
@@ -189,6 +270,61 @@ fun DiagnosticsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!snapshot.notificationPermissionGranted) {
+                        Button(
+                            onClick = onRequestNotificationPermission,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Text(stringResource(R.string.notifications_enable_permission_action))
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onRunManualSyncCheck,
+                        enabled = !snapshot.isSyncingNow,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.diagnostics_run_sync_now),
+                            color = scheme.onSurface
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onSendTestNotification,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notifications_send_test_action),
+                            color = scheme.onSurface
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { BrowserHelper.openAppNotificationSettings(context) },
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notifications_open_system_settings),
+                            color = scheme.onSurface
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = { BrowserHelper.openAppByDefaultSettings(context) },
                         shape = RoundedCornerShape(8.dp),
@@ -202,6 +338,7 @@ fun DiagnosticsScreen(
                             color = scheme.onSurface
                         )
                     }
+
                     Button(
                         onClick = onRunApiChecks,
                         enabled = !snapshot.isCheckingApis,
@@ -218,20 +355,35 @@ fun DiagnosticsScreen(
     }
 }
 
-private fun resolveAppLinkStatus(context: Context): String {
+@Composable
+fun formatDeliveryStatusLabel(rawStatus: String?): String {
+    return when {
+        rawStatus == null -> stringResource(R.string.diagnostics_none)
+        rawStatus == "DELIVERED" -> stringResource(R.string.diag_delivery_delivered)
+        rawStatus == "MUTED_GLOBAL" -> stringResource(R.string.diag_delivery_muted_global)
+        rawStatus == "SKIPPED_INACTIVE_ACCOUNT" -> stringResource(R.string.diag_delivery_inactive_account)
+        rawStatus.contains("PERMISSION_DENIED") -> stringResource(R.string.diag_delivery_perm_denied)
+        rawStatus.contains("APP_NOTIFICATIONS_DISABLED") -> stringResource(R.string.diag_delivery_app_disabled)
+        rawStatus.contains("CHANNEL_MUTED") -> stringResource(R.string.diag_delivery_channel_muted)
+        rawStatus.contains("DISPATCH_FAILED") -> stringResource(R.string.diag_delivery_failed)
+        else -> rawStatus
+    }
+}
+
+private fun resolveAppLinkState(context: Context): AppLinkDiagState {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         runCatching {
             val manager = context.getSystemService(DomainVerificationManager::class.java)
             val userState = manager?.getDomainVerificationUserState(context.packageName)
             val hostState = userState?.hostToStateMap?.get(NetworkConfig.OAUTH_REDIRECT_HOST)
             when (hostState) {
-                DomainVerificationUserState.DOMAIN_STATE_VERIFIED -> "Verified"
-                DomainVerificationUserState.DOMAIN_STATE_SELECTED -> "User selected"
-                else -> "Unverified (host challenge / assetlinks.json)"
+                DomainVerificationUserState.DOMAIN_STATE_VERIFIED -> AppLinkDiagState.VERIFIED
+                DomainVerificationUserState.DOMAIN_STATE_SELECTED -> AppLinkDiagState.SELECTED
+                else -> AppLinkDiagState.UNVERIFIED
             }
-        }.getOrDefault("Unavailable")
+        }.getOrDefault(AppLinkDiagState.UNAVAILABLE)
     } else {
-        "API < 31 (legacy intent verification)"
+        AppLinkDiagState.LEGACY
     }
 }
 

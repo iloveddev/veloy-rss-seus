@@ -39,11 +39,12 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.domain.AccountProfile
 import kg.fs.veylo.rss.domain.FeedPublication
+import kg.fs.veylo.rss.ui.PostTranslationUiState
 import kg.fs.veylo.rss.ui.components.common.EmptyOrErrorState
 import kg.fs.veylo.rss.ui.components.common.InlineErrorBanner
 import kg.fs.veylo.rss.ui.components.common.OfflineStatusBanner
-import kg.fs.veylo.rss.ui.components.common.RssIdeLogo
 import kg.fs.veylo.rss.ui.components.common.SkeletonFeedPlaceholder
+import kg.fs.veylo.rss.ui.components.common.VeyloLogo
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.components.publication.ThreadsPublicationItem
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
@@ -60,6 +61,7 @@ fun FeedScreen(
     isOnline: Boolean,
     allowNetworkImages: Boolean,
     syncErrorMessage: String?,
+    postTranslations: Map<String, PostTranslationUiState>,
     listState: LazyListState,
     onRefresh: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -70,6 +72,7 @@ fun FeedScreen(
     onOpenPublicationDetail: (String) -> Unit,
     onOpenOriginalUrl: (String) -> Unit,
     onSharePublication: (FeedPublication) -> Unit,
+    onToggleTranslation: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -81,7 +84,7 @@ fun FeedScreen(
         GlassTopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RssIdeLogo(size = 26.dp)
+                    VeyloLogo(size = 26.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.feed_title),
@@ -201,6 +204,8 @@ fun FeedScreen(
                             ThreadsPublicationItem(
                                 publication = pub,
                                 allowNetworkImages = allowNetworkImages,
+                                translationState = postTranslations[pub.publicationId],
+                                onToggleTranslation = { onToggleTranslation(pub) },
                                 onOpenAuthor = onOpenAuthorProfile,
                                 onOpenDetail = onOpenPublicationDetail,
                                 onOpenOriginal = onOpenOriginalUrl,

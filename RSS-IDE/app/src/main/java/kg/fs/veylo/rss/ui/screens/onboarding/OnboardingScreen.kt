@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,11 +44,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
-import kg.fs.veylo.rss.ui.components.common.RssIdeLogo
+import kg.fs.veylo.rss.ui.components.common.VeyloLogo
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 import kg.fs.veylo.rss.ui.theme.seusPopInEntrance
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
     isAuthInProgress: Boolean,
@@ -57,6 +60,8 @@ fun OnboardingScreen(
     onPasteCallbackUrl: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenTerms: () -> Unit,
+    onOpenConditions: () -> Unit = {},
+    usesEnglishLegalFallback: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -90,7 +95,7 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                RssIdeLogo(size = 72.dp)
+                VeyloLogo(size = 72.dp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.app_name),
@@ -255,26 +260,40 @@ fun OnboardingScreen(
                     )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = onOpenPrivacy) {
                         Text(
                             text = stringResource(R.string.onboarding_privacy),
-                            color = scheme.onSurfaceVariant
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
-                    Text(
-                        text = "·",
-                        color = scheme.onSurfaceVariant
-                    )
                     TextButton(onClick = onOpenTerms) {
                         Text(
                             text = stringResource(R.string.onboarding_terms),
-                            color = scheme.onSurfaceVariant
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
+                    TextButton(onClick = onOpenConditions) {
+                        Text(
+                            text = stringResource(R.string.onboarding_conditions),
+                            color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                if (usesEnglishLegalFallback) {
+                    Text(
+                        text = stringResource(R.string.legal_english_fallback_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

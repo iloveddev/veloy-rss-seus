@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -81,6 +82,8 @@ import kg.fs.veylo.rss.domain.ProfileBadge
 import kg.fs.veylo.rss.domain.PublicProfile
 import kg.fs.veylo.rss.domain.PublicStats
 import kg.fs.veylo.rss.domain.SubscriptionItem
+import kg.fs.veylo.rss.ui.PostTranslationUiState
+import kg.fs.veylo.rss.ui.TextTranslationUiState
 import kg.fs.veylo.rss.ui.components.common.InlineErrorBanner
 import kg.fs.veylo.rss.ui.components.common.OfflineStatusBanner
 import kg.fs.veylo.rss.ui.components.profile.GrowthLevelLine
@@ -101,6 +104,11 @@ import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 fun OwnProfileScreen(
     account: AccountProfile?,
     enrichedCard: PublicProfile?,
+    ownPublications: List<FeedPublication>,
+    isLoadingOwnPosts: Boolean,
+    ownPostsErrorMessage: String?,
+    postTranslations: Map<String, PostTranslationUiState>,
+    textTranslations: Map<String, TextTranslationUiState>,
     localSubscriptionsCount: Int,
     cachedPublicationsCount: Int,
     unreadCount: Int,
@@ -108,11 +116,16 @@ fun OwnProfileScreen(
     isOnline: Boolean,
     allowNetworkImages: Boolean,
     onRefreshProfile: () -> Unit,
+    onRefreshOwnPosts: () -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: (Boolean) -> Unit,
     onOpenUrl: (String) -> Unit,
     onShareProfile: (String) -> Unit,
+    onOpenPublicationDetail: (FeedPublication) -> Unit,
+    onSharePublication: (FeedPublication) -> Unit,
+    onTogglePostTranslation: (FeedPublication) -> Unit,
+    onToggleBioTranslation: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -144,7 +157,7 @@ fun OwnProfileScreen(
         )
 
         OfflineStatusBanner(isOnline = isOnline)
-        SeusTopProgressBar(visible = isRefreshing)
+        SeusTopProgressBar(visible = isRefreshing || isLoadingOwnPosts)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -232,6 +245,7 @@ fun OwnProfileScreen(
                 val github = enrichedCard?.github
                 val officialUrl = account.profileUrl
                     ?: if (username.isNotBlank()) "${NetworkConfig.SEUS_ORIGIN}/$username" else null
+                val bioKey = "bio_${username.lowercase()}"
 
                 item {
                     ProfileHeaderBannerAndIdentity(
@@ -240,6 +254,12 @@ fun OwnProfileScreen(
                         avatarUrl = avatarUrl,
                         coverUrl = coverUrl,
                         bio = bio,
+                        bioTranslationState = textTranslations[bioKey],
+                        onToggleBioTranslation = {
+                            if (!bio.isNullOrBlank()) {
+                                onToggleBioTranslation(bioKey, bio)
+                            }
+                        },
                         website = website,
                         github = github,
                         createdAt = enrichedCard?.createdAt,
@@ -308,6 +328,85 @@ fun OwnProfileScreen(
                             )
                         )
                     }
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                }
+
+                // Own Publications section (S.EUS RSS feed for signed-in username, independent of local subscriptions)
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.profile_own_posts_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.profile_own_posts_subtitle, username),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(
+                            onClick = onRefreshOwnPosts,
+                            enabled = !isLoadingOwnPosts
+                        ) {
+                            if (isLoadingOwnPosts) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.action_refresh)
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                }
+
+                if (!ownPostsErrorMessage.isNullOrBlank()) {
+                    item {
+                        InlineErrorBanner(
+                            message = ownPostsErrorMessage,
+                            onRetry = onRefreshOwnPosts
+                        )
+                    }
+                }
+
+                if (ownPublications.isEmpty() && !isLoadingOwnPosts) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.profile_own_posts_empty, username),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                } else {
+                    items(
+                        items = ownPublications,
+                        key = { "own_${it.publicationId}" }
+                    ) { pub ->
+                        ThreadsPublicationItem(
+                            publication = pub,
+                            allowNetworkImages = allowNetworkImages,
+                            translationState = postTranslations[pub.publicationId],
+                            onToggleTranslation = { onTogglePostTranslation(pub) },
+                            onOpenAuthor = {},
+                            onOpenDetail = { onOpenPublicationDetail(pub) },
+                            onOpenOriginal = onOpenUrl,
+                            onShare = onSharePublication
+                        )
+                    }
                 }
             }
         }
@@ -362,6 +461,8 @@ fun PublicProfileScreen(
     profile: PublicProfile?,
     subscription: SubscriptionItem?,
     cachedPublications: List<FeedPublication>,
+    postTranslations: Map<String, PostTranslationUiState>,
+    textTranslations: Map<String, TextTranslationUiState>,
     isLoading: Boolean,
     isSubscribing: Boolean,
     errorMessage: String?,
@@ -376,12 +477,15 @@ fun PublicProfileScreen(
     onShareProfile: (String) -> Unit,
     onOpenPublicationDetail: (String) -> Unit,
     onSharePublication: (FeedPublication) -> Unit,
+    onTogglePostTranslation: (FeedPublication) -> Unit,
+    onToggleBioTranslation: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val profileUrl = "${NetworkConfig.SEUS_ORIGIN}/${username.lowercase()}"
     var showUnfollowDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
+    val bioKey = "bio_${username.lowercase()}"
 
     Column(
         modifier = modifier
@@ -434,6 +538,13 @@ fun PublicProfileScreen(
                     avatarUrl = profile?.avatarUrl,
                     coverUrl = profile?.coverUrl,
                     bio = profile?.bio,
+                    bioTranslationState = textTranslations[bioKey],
+                    onToggleBioTranslation = {
+                        val rawBio = profile?.bio
+                        if (!rawBio.isNullOrBlank()) {
+                            onToggleBioTranslation(bioKey, rawBio)
+                        }
+                    },
                     website = profile?.website,
                     github = profile?.github,
                     createdAt = profile?.createdAt,
@@ -531,7 +642,6 @@ fun PublicProfileScreen(
                 )
             }
 
-            // Minimalist underline tab bar matching S.EUS web UI with smooth EaseOutExpo pill indicator
             item {
                 val glass = LocalGlassConfig.current
                 val tabs = listOf(
@@ -606,6 +716,8 @@ fun PublicProfileScreen(
                         ThreadsPublicationItem(
                             publication = pub,
                             allowNetworkImages = allowNetworkImages,
+                            translationState = postTranslations[pub.publicationId],
+                            onToggleTranslation = { onTogglePostTranslation(pub) },
                             onOpenAuthor = {},
                             onOpenDetail = onOpenPublicationDetail,
                             onOpenOriginal = onOpenUrl,
@@ -728,6 +840,8 @@ private fun ProfileHeaderBannerAndIdentity(
     avatarUrl: String?,
     coverUrl: String?,
     bio: String?,
+    bioTranslationState: TextTranslationUiState?,
+    onToggleBioTranslation: () -> Unit,
     website: String?,
     github: String?,
     createdAt: String?,
@@ -753,8 +867,10 @@ private fun ProfileHeaderBannerAndIdentity(
         null
     }
 
+    val showingTranslatedBio = bioTranslationState?.showTranslated == true && !bioTranslationState.translatedText.isNullOrBlank()
+    val effectiveBio = if (showingTranslatedBio) bioTranslationState?.translatedText else bio
+
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Full-bleed edge-to-edge editorial banner
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -793,7 +909,6 @@ private fun ProfileHeaderBannerAndIdentity(
             )
         }
 
-        // Overlapping squircle avatar on left + right-aligned action buttons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -834,7 +949,6 @@ private fun ProfileHeaderBannerAndIdentity(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Name + inline Staff / Role badge
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -878,12 +992,45 @@ private fun ProfileHeaderBannerAndIdentity(
                 }
             }
 
-            if (!bio.isNullOrBlank()) {
-                Text(
-                    text = bio,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurface.copy(alpha = 0.88f)
-                )
+            if (!effectiveBio.isNullOrBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = effectiveBio,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface.copy(alpha = 0.88f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(
+                                enabled = bioTranslationState?.isTranslating != true,
+                                onClick = onToggleBioTranslation
+                            )
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (bioTranslationState?.isTranslating == true) {
+                            CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.6.dp)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Translate,
+                                contentDescription = null,
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Text(
+                            text = if (showingTranslatedBio) {
+                                "${stringResource(R.string.publication_show_original)} · ${stringResource(R.string.publication_translated_badge)}"
+                            } else {
+                                stringResource(R.string.profile_translate_bio)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             GrowthLevelLine(
@@ -962,7 +1109,6 @@ private fun ProfileHeaderBannerAndIdentity(
                 }
             }
 
-            // Metadata strip (GitHub · Website · RSS · Joined)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)

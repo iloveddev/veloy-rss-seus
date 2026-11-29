@@ -1,5 +1,6 @@
 package kg.fs.veylo.rss.ui.screens.notifications
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,15 +20,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,14 +58,23 @@ import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 fun NotificationsScreen(
     notifications: List<NotificationItem>,
     allowNetworkImages: Boolean,
+    permissionGranted: Boolean,
+    appNotificationsEnabled: Boolean,
+    postsChannelEnabled: Boolean,
+    globalNotificationsEnabled: Boolean,
     onBack: () -> Unit,
     onOpenPublication: (NotificationItem) -> Unit,
     onMarkAllRead: () -> Unit,
     onClearHistory: () -> Unit,
+    onRequestPermission: () -> Unit,
+    onOpenSystemSettings: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     var showClearDialog by remember { mutableStateOf(false) }
+
+    val hasBlockingState = !permissionGranted || !appNotificationsEnabled || !postsChannelEnabled || !globalNotificationsEnabled
 
     Column(
         modifier = modifier
@@ -84,6 +98,12 @@ fun NotificationsScreen(
                 )
             },
             actions = {
+                IconButton(onClick = onOpenDiagnostics) {
+                    Icon(
+                        Icons.Rounded.Build,
+                        contentDescription = stringResource(R.string.settings_diagnostics)
+                    )
+                }
                 if (notifications.isNotEmpty()) {
                     IconButton(onClick = onMarkAllRead) {
                         Icon(
@@ -100,6 +120,81 @@ fun NotificationsScreen(
                 }
             }
         )
+
+        if (hasBlockingState) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = scheme.errorContainer.copy(alpha = 0.35f),
+                border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsOff,
+                            contentDescription = null,
+                            tint = scheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = when {
+                                !permissionGranted -> stringResource(R.string.diag_delivery_perm_denied)
+                                !appNotificationsEnabled -> stringResource(R.string.diag_delivery_app_disabled)
+                                !postsChannelEnabled -> stringResource(R.string.diag_delivery_channel_muted)
+                                else -> stringResource(R.string.diag_delivery_muted_global)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurface
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!permissionGranted) {
+                            Button(
+                                onClick = onRequestPermission,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.notifications_enable_permission_action),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        } else if (!appNotificationsEnabled || !postsChannelEnabled) {
+                            Button(
+                                onClick = onOpenSystemSettings,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.notifications_open_system_settings),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onOpenDiagnostics,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_diagnostics),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         if (notifications.isEmpty()) {
             Box(

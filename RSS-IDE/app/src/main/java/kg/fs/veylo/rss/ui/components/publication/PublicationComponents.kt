@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +64,7 @@ import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.domain.ContentBlock
 import kg.fs.veylo.rss.domain.DateValidity
 import kg.fs.veylo.rss.domain.FeedPublication
+import kg.fs.veylo.rss.ui.PostTranslationUiState
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
@@ -78,12 +81,19 @@ fun ThreadsPublicationItem(
     onOpenDetail: (String) -> Unit,
     onOpenOriginal: (String) -> Unit,
     onShare: (FeedPublication) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    translationState: PostTranslationUiState? = null,
+    onToggleTranslation: (() -> Unit)? = null
 ) {
     val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable(publication.publicationId) { mutableStateOf(false) }
     val rowInteraction = remember { MutableInteractionSource() }
+
+    val showingTranslated = translationState?.showTranslated == true && translationState.translated != null
+    val activeTitle = if (showingTranslated) translationState!!.translated!!.title else publication.title
+    val activeSummary = if (showingTranslated) translationState!!.translated!!.summary else publication.summary
+    val activeBlocks = if (showingTranslated) translationState!!.translated!!.blocks else publication.blocks
 
     val timeLabel = when (publication.dateValidity) {
         DateValidity.EXACT -> DateTimeUtils.formatCompactLocal(publication.publishedAtMillis)
@@ -111,7 +121,6 @@ fun ThreadsPublicationItem(
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .animateContentSize()
     ) {
-        // Editorial header: squircle avatar + author name + @handle + timestamp
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -192,14 +201,23 @@ fun ThreadsPublicationItem(
         Spacer(Modifier.height(10.dp))
 
         Text(
-            text = publication.title,
+            text = activeTitle,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = scheme.onSurface
         )
 
+        if (showingTranslated) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.publication_translated_badge),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant
+            )
+        }
+
         Spacer(Modifier.height(6.dp))
 
-        val previewBlocks = if (expanded) publication.blocks else publication.blocks.take(3)
+        val previewBlocks = if (expanded) activeBlocks else activeBlocks.take(3)
         if (previewBlocks.isNotEmpty()) {
             SanitizedContentRenderer(
                 blocks = previewBlocks,
@@ -207,9 +225,9 @@ fun ThreadsPublicationItem(
                 onOpenUrl = onOpenOriginal,
                 compactMode = !expanded
             )
-        } else if (publication.summary.isNotBlank()) {
+        } else if (activeSummary.isNotBlank()) {
             Text(
-                text = publication.summary,
+                text = activeSummary,
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 4,
@@ -217,7 +235,7 @@ fun ThreadsPublicationItem(
             )
         }
 
-        val isExpandable = publication.blocks.size > 3 || publication.summary.length > 200
+        val isExpandable = activeBlocks.size > 3 || activeSummary.length > 200
         if (isExpandable) {
             Row(
                 modifier = Modifier.padding(top = 8.dp),
@@ -272,6 +290,43 @@ fun ThreadsPublicationItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.End
         ) {
+            if (onToggleTranslation != null) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(
+                            enabled = translationState?.isTranslating != true,
+                            onClick = onToggleTranslation
+                        )
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (translationState?.isTranslating == true) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(13.dp),
+                            strokeWidth = 1.8.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            tint = if (showingTranslated) scheme.onSurface else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Text(
+                        text = when {
+                            translationState?.isTranslating == true -> stringResource(R.string.publication_translating)
+                            showingTranslated -> stringResource(R.string.publication_show_original)
+                            else -> stringResource(R.string.publication_translate)
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (showingTranslated) scheme.onSurface else scheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
             IconButton(
                 onClick = { onShare(publication) },
                 modifier = Modifier.size(34.dp)

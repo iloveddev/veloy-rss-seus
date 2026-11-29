@@ -1,10 +1,18 @@
 package kg.fs.veylo.rss.ui.screens.explore
 
+import kg.fs.veylo.rss.core.network.NetworkConfig
 import kg.fs.veylo.rss.core.utils.AppError
 import kg.fs.veylo.rss.core.utils.AppResult
+import kg.fs.veylo.rss.core.utils.DateTimeUtils
+import kg.fs.veylo.rss.data.remote.explore.SeusExploreClient
 import kg.fs.veylo.rss.data.remote.mcp.McpSearchClient
 import kg.fs.veylo.rss.data.repository.FeedRepository
 import kg.fs.veylo.rss.data.repository.ProfileRepository
+import kg.fs.veylo.rss.domain.ExploreBoardItem
+import kg.fs.veylo.rss.domain.ExploreCategory
+import kg.fs.veylo.rss.domain.ExploreCommentItem
+import kg.fs.veylo.rss.domain.ExplorePostItem
+import kg.fs.veylo.rss.domain.ExploreTopicItem
 import kg.fs.veylo.rss.domain.ExploreUserResult
 import kg.fs.veylo.rss.domain.PublicProfile
 import kotlinx.coroutines.CancellationException
@@ -21,10 +29,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ExploreUiState(
+    val selectedCategory: ExploreCategory = ExploreCategory.POSTS,
     val query: String = "",
+    val isLoadingInitialFeed: Boolean = false,
+    val initialFeedError: AppError? = null,
+    val publicFeed: List<ExplorePostItem> = emptyList(),
+    val boardsCatalog: List<ExploreBoardItem> = emptyList(),
     val isSearching: Boolean = false,
     val hasExecutedSearch: Boolean = false,
     val results: List<ExploreUserResult> = emptyList(),
+    val searchedPosts: List<ExplorePostItem> = emptyList(),
+    val searchedTopics: List<ExploreTopicItem> = emptyList(),
+    val searchedBoards: List<ExploreBoardItem> = emptyList(),
+    val searchedComments: List<ExploreCommentItem> = emptyList(),
+    val followingUsernames: Set<String> = emptySet(),
+    val subscribingUsernames: Set<String> = emptySet(),
     val searchHistory: List<String> = emptyList(),
     val error: AppError? = null,
     val followMessageError: AppError? = null,
@@ -34,20 +53,24 @@ data class ExploreUiState(
 class ExploreController(
     private val scope: CoroutineScope,
     private val profileRepository: ProfileRepository,
-    private val feedRepository: FeedRepository
+    private val feedRepository: FeedRepository,
+    private val mcpSearchClient: McpSearchClient,
+    private val seusExploreClient: SeusExploreClient
 ) {
     private val _uiState = MutableStateFlow(ExploreUiState())
     val uiState: StateFlow<ExploreUiState> = _uiState.asStateFlow()
 
     private var activeAccountId: String = "guest"
     private var activeFollowedUsernames: Set<String> = emptySet()
-    private var lastExecutedQuery: String? = null
+    private var lastExecutedKey: String? = null
     private var searchJob: Job? = null
     private var historyJob: Job? = null
     private var followingJob: Job? = null
+    private var initialFeedLoadedOnce = false
 
     fun bindAccount(accountId: String) {
-        if (activeAccountId == accountId && historyJob != null) return
+        val isFirstBind = historyJob == null
+        if (activeAccountId == accountId && !isFirstBind) return
         activeAccountId = accountId
 
         historyJob?.cancel()
@@ -63,12 +86,85 @@ class ExploreController(
                 activeFollowedUsernames = followed
                 _uiState.update { state ->
                     state.copy(
+                        followingUsernames = followed,
+                        publicFeed = state.publicFeed.map { post ->
+                            post.copy(isLocallyFollowingAuthor = post.authorUsername.lowercase() in followed)
+                        },
+                        searchedPosts = state.searchedPosts.map { post ->
+                            post.copy(isLocallyFollowingAuthor = post.authorUsername.lowercase() in followed)
+                        },
                         results = state.results.map { row ->
                             row.copy(isLocallyFollowing = row.username.lowercase() in followed)
                         }
                     )
                 }
             }
+        }
+
+        if (!initialFeedLoadedOnce) {
+            initialFeedLoadedOnce = true
+            refreshExplore(force = false)
+        }
+    }
+
+    fun refreshExplore(force: Boolean = true) {
+        val trimmed = _uiState.value.query.trim()
+        if (trimmed.isNotEmpty()) {
+            submitSearchNow(trimmed)
+            return
+        }
+        if (_uiState.value.isLoadingInitialFeed && !force) return
+
+        scope.launch {
+            _uiState.update { it.copy(isLoadingInitialFeed = true, initialFeedError = null) }
+            val feedDeferred = async { seusExploreClient.fetchPublicFeed(limit = 25, offset = 0) }
+            val boardsDeferred = async { seusExploreClient.fetchBoards() }
+            val feedRes = feedDeferred.await()
+            val boardsRes = boardsDeferred.await()
+
+            val followed = activeFollowedUsernames
+            when (feedRes) {
+                is AppResult.Success -> {
+                    val mappedPosts = feedRes.value.map { post ->
+                        post.copy(isLocallyFollowingAuthor = post.authorUsername.lowercase() in followed)
+                    }
+                    val boards = (boardsRes as? AppResult.Success)?.value
+                        ?: _uiState.value.boardsCatalog
+                    _uiState.update {
+                        it.copy(
+                            isLoadingInitialFeed = false,
+                            initialFeedError = null,
+                            publicFeed = mappedPosts,
+                            boardsCatalog = boards
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    val boards = (boardsRes as? AppResult.Success)?.value
+                        ?: _uiState.value.boardsCatalog
+                    _uiState.update {
+                        it.copy(
+                            isLoadingInitialFeed = false,
+                            initialFeedError = feedRes.error,
+                            boardsCatalog = boards
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onCategorySelected(category: ExploreCategory) {
+        if (_uiState.value.selectedCategory == category) return
+        _uiState.update { it.copy(selectedCategory = category, error = null) }
+        val trimmed = _uiState.value.query.trim()
+        if (trimmed.isNotEmpty()) {
+            searchJob?.cancel()
+            searchJob = scope.launch {
+                executeSearch(trimmed, category, recordHistory = false, force = true)
+            }
+        } else if (category == ExploreCategory.COMMUNITIES && _uiState.value.boardsCatalog.isEmpty()) {
+            refreshExplore(force = true)
         }
     }
 
@@ -83,21 +179,26 @@ class ExploreController(
         searchJob?.cancel()
 
         if (trimmed.isEmpty()) {
-            lastExecutedQuery = null
+            lastExecutedKey = null
             _uiState.update {
                 it.copy(
                     isSearching = false,
                     hasExecutedSearch = false,
                     results = emptyList(),
+                    searchedPosts = emptyList(),
+                    searchedTopics = emptyList(),
+                    searchedBoards = emptyList(),
+                    searchedComments = emptyList(),
                     error = null
                 )
             }
             return
         }
 
+        val currentCategory = _uiState.value.selectedCategory
         searchJob = scope.launch {
             delay(400L)
-            executeSearch(trimmed, recordHistory = false)
+            executeSearch(trimmed, currentCategory, recordHistory = false)
         }
     }
 
@@ -111,71 +212,201 @@ class ExploreController(
         }
         searchJob?.cancel()
         _uiState.update { it.copy(query = trimmed, error = null) }
+        val currentCategory = _uiState.value.selectedCategory
         searchJob = scope.launch {
-            executeSearch(trimmed, recordHistory = true, force = true)
+            executeSearch(trimmed, currentCategory, recordHistory = true, force = true)
         }
     }
 
     private suspend fun executeSearch(
         trimmedQuery: String,
+        category: ExploreCategory,
         recordHistory: Boolean,
         force: Boolean = false
     ) {
-        if (!force && trimmedQuery == lastExecutedQuery && _uiState.value.hasExecutedSearch) {
+        val executionKey = "${category.name}::$trimmedQuery"
+        if (!force && executionKey == lastExecutedKey && _uiState.value.hasExecutedSearch) {
             return
         }
         _uiState.update { it.copy(isSearching = true, error = null) }
 
         try {
-            when (val result = profileRepository.searchUsers(activeAccountId, trimmedQuery, McpSearchClient.MAX_LIMIT, recordHistory)) {
-                is AppResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            isSearching = false,
-                            hasExecutedSearch = true,
-                            error = result.error
-                        )
+            if (recordHistory) {
+                runCatching { profileRepository.recordSearchQuery(activeAccountId, trimmedQuery) }
+            }
+
+            when (category) {
+                ExploreCategory.USERS -> {
+                    when (val result = profileRepository.searchUsers(activeAccountId, trimmedQuery, McpSearchClient.MAX_LIMIT, recordHistory = false)) {
+                        is AppResult.Failure -> setSearchFailure(result.error)
+                        is AppResult.Success -> {
+                            lastExecutedKey = executionKey
+                            val dtos = result.value
+                            val cachedMap = profileRepository.getCachedProfiles(dtos.map { it.username })
+                            val initialRows = dtos.map { dto ->
+                                val normalized = dto.username.lowercase()
+                                ExploreUserResult(
+                                    username = dto.username,
+                                    displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username,
+                                    isFederatedGhost = dto.ghost,
+                                    enrichedProfile = cachedMap[normalized],
+                                    isLocallyFollowing = normalized in activeFollowedUsernames
+                                )
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSearching = false,
+                                    hasExecutedSearch = true,
+                                    results = initialRows,
+                                    error = null
+                                )
+                            }
+                            enrichResultsInBackground(initialRows.map { it.username })
+                        }
                     }
                 }
-                is AppResult.Success -> {
-                    lastExecutedQuery = trimmedQuery
-                    val dtos = result.value
-                    val cachedMap = profileRepository.getCachedProfiles(dtos.map { it.username })
-
-                    val initialRows = dtos.map { dto ->
-                        val normalized = dto.username.lowercase()
-                        ExploreUserResult(
-                            username = dto.username,
-                            displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username,
-                            isFederatedGhost = dto.ghost,
-                            enrichedProfile = cachedMap[normalized],
-                            isLocallyFollowing = normalized in activeFollowedUsernames
-                        )
+                ExploreCategory.POSTS -> {
+                    when (val result = mcpSearchClient.searchPublicPosts(trimmedQuery, McpSearchClient.MAX_LIMIT)) {
+                        is AppResult.Failure -> setSearchFailure(result.error)
+                        is AppResult.Success -> {
+                            lastExecutedKey = executionKey
+                            val mapped = result.value.map { dto ->
+                                val uname = dto.author?.trim()?.removePrefix("@").orEmpty().ifBlank { "s.eus" }
+                                val parsedDate = DateTimeUtils.parseRssOrIsoDate(dto.publishedAt)
+                                ExplorePostItem(
+                                    postId = dto.id,
+                                    publicId = null,
+                                    title = dto.title.trim().ifEmpty { dto.summary?.trim()?.take(80).orEmpty().ifBlank { dto.id } },
+                                    summary = dto.summary?.trim().orEmpty(),
+                                    contentPreview = dto.summary?.trim(),
+                                    imageUrl = null,
+                                    canonicalUrl = "${NetworkConfig.SEUS_ORIGIN}/post/${dto.id}",
+                                    authorUsername = uname,
+                                    authorDisplayName = uname,
+                                    authorAvatarUrl = null,
+                                    authorNamePerk = null,
+                                    authorStaff = false,
+                                    publishedAtMillis = parsedDate.epochMillis,
+                                    dateValidity = parsedDate.validity,
+                                    topics = emptyList(),
+                                    boardName = null,
+                                    boardSlug = null,
+                                    likeCount = 0,
+                                    commentCount = 0,
+                                    repostCount = 0,
+                                    views = 0,
+                                    isLocallyFollowingAuthor = uname.lowercase() in activeFollowedUsernames
+                                )
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSearching = false,
+                                    hasExecutedSearch = true,
+                                    searchedPosts = mapped,
+                                    error = null
+                                )
+                            }
+                        }
                     }
-
-                    _uiState.update {
-                        it.copy(
-                            isSearching = false,
-                            hasExecutedSearch = true,
-                            results = initialRows,
-                            error = null
-                        )
+                }
+                ExploreCategory.TOPICS -> {
+                    when (val result = mcpSearchClient.searchTopics(trimmedQuery, McpSearchClient.MAX_LIMIT)) {
+                        is AppResult.Failure -> setSearchFailure(result.error)
+                        is AppResult.Success -> {
+                            lastExecutedKey = executionKey
+                            val mapped = result.value.map { dto ->
+                                val slug = dto.slug.ifBlank { dto.id }
+                                ExploreTopicItem(
+                                    id = dto.id.ifBlank { slug },
+                                    slug = slug,
+                                    name = dto.name.ifBlank { slug },
+                                    description = dto.description?.takeIf { it.isNotBlank() },
+                                    webUrl = "${NetworkConfig.SEUS_ORIGIN}/topics/$slug"
+                                )
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSearching = false,
+                                    hasExecutedSearch = true,
+                                    searchedTopics = mapped,
+                                    error = null
+                                )
+                            }
+                        }
                     }
-
-                    // Progressively enrich visible results without blocking the list
-                    enrichResultsInBackground(initialRows.map { it.username })
+                }
+                ExploreCategory.COMMUNITIES -> {
+                    when (val result = mcpSearchClient.searchBoards(trimmedQuery, McpSearchClient.MAX_LIMIT)) {
+                        is AppResult.Failure -> setSearchFailure(result.error)
+                        is AppResult.Success -> {
+                            lastExecutedKey = executionKey
+                            val catalogBySlug = _uiState.value.boardsCatalog.associateBy { it.slug.lowercase() }
+                            val mapped = result.value.map { dto ->
+                                val slug = dto.slug.ifBlank { dto.id }
+                                val cachedBoard = catalogBySlug[slug.lowercase()]
+                                ExploreBoardItem(
+                                    id = dto.id.ifBlank { slug },
+                                    slug = slug,
+                                    name = dto.name.ifBlank { slug },
+                                    description = dto.description?.takeIf { it.isNotBlank() } ?: cachedBoard?.description,
+                                    icon = cachedBoard?.icon,
+                                    colorHex = cachedBoard?.colorHex,
+                                    coverUrl = cachedBoard?.coverUrl,
+                                    postCount = cachedBoard?.postCount ?: 0,
+                                    webUrl = "${NetworkConfig.SEUS_ORIGIN}/boards/$slug"
+                                )
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSearching = false,
+                                    hasExecutedSearch = true,
+                                    searchedBoards = mapped,
+                                    error = null
+                                )
+                            }
+                        }
+                    }
+                }
+                ExploreCategory.COMMENTS -> {
+                    when (val result = mcpSearchClient.searchComments(trimmedQuery, McpSearchClient.MAX_LIMIT)) {
+                        is AppResult.Failure -> setSearchFailure(result.error)
+                        is AppResult.Success -> {
+                            lastExecutedKey = executionKey
+                            val mapped = result.value.map { dto ->
+                                ExploreCommentItem(
+                                    commentId = dto.commentId.ifBlank { "${dto.postId}_${dto.hashCode()}" },
+                                    postId = dto.postId,
+                                    excerpt = dto.excerpt,
+                                    authorUsername = dto.authorUsername?.takeIf { it.isNotBlank() },
+                                    createdAt = dto.createdAt
+                                )
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSearching = false,
+                                    hasExecutedSearch = true,
+                                    searchedComments = mapped,
+                                    error = null
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            _uiState.update {
-                it.copy(
-                    isSearching = false,
-                    hasExecutedSearch = true,
-                    error = AppError.Unknown(t.message)
-                )
-            }
+            setSearchFailure(AppError.Unknown(t.message))
+        }
+    }
+
+    private fun setSearchFailure(error: AppError) {
+        _uiState.update {
+            it.copy(
+                isSearching = false,
+                hasExecutedSearch = true,
+                error = error
+            )
         }
     }
 
@@ -216,14 +447,16 @@ class ExploreController(
         }
     }
 
-    fun followUser(username: String, isFederatedGhost: Boolean, onSubscribed: () -> Unit) {
-        val normalized = username.lowercase()
+    fun followUser(username: String, isFederatedGhost: Boolean = false, onSubscribed: () -> Unit) {
+        val normalized = username.trim().removePrefix("@").lowercase()
+        if (normalized.isBlank()) return
         _uiState.update { state ->
             state.copy(
                 followMessageError = null,
                 ghostWarningUsername = null,
+                subscribingUsernames = state.subscribingUsernames + normalized,
                 results = state.results.map {
-                    if (it.username.equals(username, ignoreCase = true)) it.copy(isSubscribing = true) else it
+                    if (it.username.equals(normalized, ignoreCase = true)) it.copy(isSubscribing = true) else it
                 }
             )
         }
@@ -237,11 +470,12 @@ class ExploreController(
             }
             _uiState.update { state ->
                 state.copy(
+                    subscribingUsernames = state.subscribingUsernames - normalized,
                     results = state.results.map {
-                        if (it.username.equals(username, ignoreCase = true)) it.copy(isSubscribing = false) else it
+                        if (it.username.equals(normalized, ignoreCase = true)) it.copy(isSubscribing = false) else it
                     },
                     followMessageError = (res as? AppResult.Failure)?.error,
-                    ghostWarningUsername = if (res is AppResult.Failure && isFederatedGhost) username else null
+                    ghostWarningUsername = if (res is AppResult.Failure && isFederatedGhost) normalized else null
                 )
             }
             if (res is AppResult.Success) {
@@ -252,13 +486,17 @@ class ExploreController(
 
     fun clearQuery() {
         searchJob?.cancel()
-        lastExecutedQuery = null
+        lastExecutedKey = null
         _uiState.update {
             it.copy(
                 query = "",
                 isSearching = false,
                 hasExecutedSearch = false,
                 results = emptyList(),
+                searchedPosts = emptyList(),
+                searchedTopics = emptyList(),
+                searchedBoards = emptyList(),
+                searchedComments = emptyList(),
                 error = null
             )
         }

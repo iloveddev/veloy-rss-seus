@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +32,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,21 +49,29 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.BuildConfig
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.network.NetworkConfig
+import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.domain.AccountProfile
+import kg.fs.veylo.rss.domain.AppLanguage
 import kg.fs.veylo.rss.domain.CacheRetention
 import kg.fs.veylo.rss.domain.GlassIntensity
 import kg.fs.veylo.rss.domain.SyncInterval
 import kg.fs.veylo.rss.domain.TextSizePreset
 import kg.fs.veylo.rss.domain.ThemeMode
 import kg.fs.veylo.rss.domain.UserSettings
+import kg.fs.veylo.rss.sync.WorkStateCode
+import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsSnapshot
+import kg.fs.veylo.rss.ui.screens.diagnostics.formatDeliveryStatusLabel
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
     account: AccountProfile?,
+    diagnosticsSnapshot: DiagnosticsSnapshot,
     onBack: () -> Unit,
+    onAppLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorsChange: (Boolean) -> Unit,
     onGlassEnabledChange: (Boolean) -> Unit,
@@ -81,6 +92,9 @@ fun SettingsScreen(
     onNotifGroupingChange: (Boolean) -> Unit,
     onManagePerSubNotifications: () -> Unit,
     onOpenSystemNotificationSettings: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
+    onRunManualSyncCheck: () -> Unit,
+    onSendTestNotification: () -> Unit,
     onSignIn: () -> Unit,
     onOpenAppLinkSettings: () -> Unit,
     onPasteCallbackUrl: () -> Unit,
@@ -125,6 +139,44 @@ fun SettingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Language selector in Veylo Glass style
+            item {
+                SettingsSectionCard(title = stringResource(R.string.settings_section_language)) {
+                    Text(
+                        text = stringResource(R.string.settings_language_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppLanguage.entries.forEach { lang ->
+                            val selected = settings.appLanguage == lang
+                            Surface(
+                                onClick = { onAppLanguageChange(lang) },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) scheme.onSurface else scheme.surfaceContainer,
+                                border = BorderStroke(1.dp, if (selected) scheme.onSurface else scheme.outlineVariant)
+                            ) {
+                                Text(
+                                    text = lang.displayLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (selected) scheme.background else scheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_translation_privacy_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // Appearance
             item {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_appearance)) {
@@ -323,8 +375,18 @@ fun SettingsScreen(
                 }
             }
 
-            // Notifications
+            // Notifications + inline Notification Diagnostics
             item {
+                val workLabel = when (diagnosticsSnapshot.workStateCode) {
+                    WorkStateCode.SCHEDULED -> stringResource(R.string.diag_work_scheduled)
+                    WorkStateCode.RUNNING -> stringResource(R.string.diag_work_running)
+                    WorkStateCode.SUCCEEDED -> stringResource(R.string.diag_work_succeeded)
+                    WorkStateCode.WAITING_NETWORK -> stringResource(R.string.diag_work_waiting_network)
+                    WorkStateCode.MANUAL_ONLY -> stringResource(R.string.diag_work_manual_only)
+                    WorkStateCode.FAILED -> stringResource(R.string.diag_work_failed)
+                    WorkStateCode.NOT_SCHEDULED -> stringResource(R.string.diag_work_not_scheduled)
+                }
+
                 SettingsSectionCard(title = stringResource(R.string.settings_section_notifications)) {
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_global_notifications),
@@ -349,6 +411,86 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_system_notif),
                         onClick = onOpenSystemNotificationSettings
                     )
+
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                    Text(
+                        text = stringResource(R.string.settings_notif_diag_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface
+                    )
+
+                    NotificationDiagSummaryRow(
+                        label = stringResource(R.string.diagnostics_notif_perm),
+                        value = if (diagnosticsSnapshot.notificationPermissionGranted) {
+                            stringResource(R.string.diagnostics_granted)
+                        } else {
+                            stringResource(R.string.diagnostics_denied)
+                        }
+                    )
+                    NotificationDiagSummaryRow(
+                        label = stringResource(R.string.diagnostics_notif_channel_posts),
+                        value = if (diagnosticsSnapshot.postsChannelEnabled) {
+                            stringResource(R.string.diagnostics_enabled)
+                        } else {
+                            stringResource(R.string.diagnostics_disabled)
+                        }
+                    )
+                    NotificationDiagSummaryRow(
+                        label = stringResource(R.string.diagnostics_work_status),
+                        value = workLabel
+                    )
+                    NotificationDiagSummaryRow(
+                        label = stringResource(R.string.diagnostics_last_success_sync),
+                        value = diagnosticsSnapshot.lastSuccessfulSyncTimestamp?.let {
+                            DateTimeUtils.formatCompactLocal(it)
+                        } ?: stringResource(R.string.following_never_synced)
+                    )
+                    NotificationDiagSummaryRow(
+                        label = stringResource(R.string.diagnostics_notif_last_delivery),
+                        value = formatDeliveryStatusLabel(diagnosticsSnapshot.lastNotificationDeliveryStatus)
+                    )
+
+                    if (!diagnosticsSnapshot.notificationPermissionGranted) {
+                        Button(
+                            onClick = onRequestNotificationPermission,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.notifications_enable_permission_action))
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onRunManualSyncCheck,
+                            enabled = !diagnosticsSnapshot.isSyncingNow,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.diagnostics_run_sync_short),
+                                color = scheme.onSurface,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onSendTestNotification,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.notifications_send_test_short),
+                                color = scheme.onSurface,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
                 }
             }
 
@@ -401,8 +543,9 @@ fun SettingsScreen(
                 }
             }
 
-            // About & Diagnostics
+            // About, Legal & Diagnostics
             item {
+                val activeLanguage = settings.appLanguage
                 SettingsSectionCard(title = stringResource(R.string.settings_section_about)) {
                     Text(
                         text = "${stringResource(R.string.app_name)} · ${stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME)}",
@@ -424,12 +567,23 @@ fun SettingsScreen(
                     )
                     SettingsActionRow(
                         title = stringResource(R.string.onboarding_privacy),
-                        onClick = { onOpenUrl(NetworkConfig.PRIVACY_POLICY_URL) }
+                        onClick = { onOpenUrl(NetworkConfig.legalPrivacyUrl(activeLanguage)) }
                     )
                     SettingsActionRow(
                         title = stringResource(R.string.onboarding_terms),
-                        onClick = { onOpenUrl(NetworkConfig.TERMS_OF_SERVICE_URL) }
+                        onClick = { onOpenUrl(NetworkConfig.legalTermsUrl(activeLanguage)) }
                     )
+                    SettingsActionRow(
+                        title = stringResource(R.string.onboarding_conditions),
+                        onClick = { onOpenUrl(NetworkConfig.legalConditionsUrl(activeLanguage)) }
+                    )
+                    if (activeLanguage.usesEnglishLegalFallback) {
+                        Text(
+                            text = stringResource(R.string.legal_english_fallback_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
                     SettingsActionRow(
                         title = stringResource(R.string.settings_about_licenses),
                         onClick = { showLicensesDialog = true }
@@ -451,7 +605,7 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.settings_about_licenses)) },
             text = {
                 Text(
-                    text = "RSS IDE uses Jetpack Compose, Material 3, AndroidX Room, WorkManager, DataStore, Navigation, Browser, OkHttp, Kotlinx Serialization, Coil, Jsoup, and Nimbus JOSE+JWT under their respective open-source licenses (Apache-2.0 / MIT).",
+                    text = stringResource(R.string.settings_licenses_body),
                     style = MaterialTheme.typography.bodySmall
                 )
             },
@@ -502,6 +656,30 @@ fun SettingsScreen(
                     }
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun NotificationDiagSummaryRow(label: String, value: String) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.55f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = scheme.onSurface,
+            modifier = Modifier.weight(0.45f)
         )
     }
 }

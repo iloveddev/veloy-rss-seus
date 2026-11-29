@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -35,14 +36,7 @@ class McpSearchClient(
         rawQuery: String,
         limit: Int = DEFAULT_LIMIT
     ): AppResult<List<McpUserDto>> = withContext(Dispatchers.IO) {
-        val trimmed = rawQuery.trim()
-        if (trimmed.isEmpty()) {
-            return@withContext AppResult.Failure(AppError.EmptySearchQuery)
-        }
-        if (trimmed.length > MAX_QUERY_LENGTH) {
-            return@withContext AppResult.Failure(AppError.QueryTooLong)
-        }
-
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
         val clampedLimit = limit.coerceIn(1, MAX_LIMIT)
         val payload = McpToolCallRequest(
             id = requestIdGenerator.getAndIncrement(),
@@ -51,10 +45,145 @@ class McpSearchClient(
                 arguments = McpSearchUsersArguments(q = trimmed, limit = clampedLimit)
             )
         )
+        when (val raw = executeRpcRequest(json.encodeToString(payload))) {
+            is AppResult.Failure -> raw
+            is AppResult.Success -> parseTwoStageResponse(raw.value)
+        }
+    }
 
-        val requestBody = json.encodeToString(payload)
-            .toRequestBody("application/json; charset=utf-8".toMediaType())
+    suspend fun searchPublicPosts(
+        rawQuery: String,
+        limit: Int = MAX_LIMIT
+    ): AppResult<List<McpPostDto>> = withContext(Dispatchers.IO) {
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
+        executeGenericTool(
+            toolName = "search_public_posts",
+            args = mapOf(
+                "q" to JsonPrimitive(trimmed),
+                "limit" to JsonPrimitive(limit.coerceIn(1, MAX_LIMIT))
+            )
+        ) { inner ->
+            json.decodeFromString<McpPostsPayload>(inner).posts.filter { it.id.isNotBlank() }
+        }
+    }
 
+    suspend fun searchTopics(
+        rawQuery: String,
+        limit: Int = MAX_LIMIT
+    ): AppResult<List<McpTopicDto>> = withContext(Dispatchers.IO) {
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
+        executeGenericTool(
+            toolName = "search_topics",
+            args = mapOf(
+                "q" to JsonPrimitive(trimmed),
+                "limit" to JsonPrimitive(limit.coerceIn(1, MAX_LIMIT))
+            )
+        ) { inner ->
+            json.decodeFromString<McpTopicsPayload>(inner).topics.filter { it.slug.isNotBlank() || it.name.isNotBlank() }
+        }
+    }
+
+    suspend fun searchBoards(
+        rawQuery: String,
+        limit: Int = MAX_LIMIT
+    ): AppResult<List<McpBoardDto>> = withContext(Dispatchers.IO) {
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
+        executeGenericTool(
+            toolName = "search_boards",
+            args = mapOf(
+                "q" to JsonPrimitive(trimmed),
+                "limit" to JsonPrimitive(limit.coerceIn(1, MAX_LIMIT))
+            )
+        ) { inner ->
+            json.decodeFromString<McpBoardsPayload>(inner).boards.filter { it.slug.isNotBlank() || it.name.isNotBlank() }
+        }
+    }
+
+    suspend fun searchComments(
+        rawQuery: String,
+        limit: Int = MAX_LIMIT
+    ): AppResult<List<McpCommentDto>> = withContext(Dispatchers.IO) {
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
+        executeGenericTool(
+            toolName = "search_comments",
+            args = mapOf(
+                "q" to JsonPrimitive(trimmed),
+                "limit" to JsonPrimitive(limit.coerceIn(1, MAX_LIMIT))
+            )
+        ) { inner ->
+            json.decodeFromString<McpCommentsPayload>(inner).comments.filter { it.postId.isNotBlank() }
+        }
+    }
+
+    suspend fun searchEverything(
+        rawQuery: String,
+        perType: Int = 5
+    ): AppResult<McpEverythingPayload> = withContext(Dispatchers.IO) {
+        val trimmed = validateQuery(rawQuery) ?: return@withContext validationErrorFor(rawQuery)
+        val payload = McpGenericToolCallRequest(
+            id = requestIdGenerator.getAndIncrement(),
+            params = McpGenericToolCallParams(
+                name = "search_everything",
+                arguments = mapOf(
+                    "q" to JsonPrimitive(trimmed),
+                    "perType" to JsonPrimitive(perType.coerceIn(1, 5))
+                )
+            )
+        )
+        when (val raw = executeRpcRequest(json.encodeToString(payload))) {
+            is AppResult.Failure -> raw
+            is AppResult.Success -> {
+                when (val textResult = extractTextEntries(raw.value)) {
+                    is AppResult.Failure -> textResult
+                    is AppResult.Success -> {
+                        val firstText = textResult.value.firstOrNull()
+                            ?: return@withContext AppResult.Failure(AppError.InvalidMcpJson)
+                        runCatching {
+                            AppResult.Success(json.decodeFromString<McpEverythingPayload>(firstText))
+                        }.getOrElse {
+                            AppResult.Failure(AppError.InvalidMcpJson)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun validateQuery(rawQuery: String): String? {
+        val trimmed = rawQuery.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_QUERY_LENGTH) return null
+        return trimmed
+    }
+
+    private fun <T> validationErrorFor(rawQuery: String): AppResult<T> {
+        val trimmed = rawQuery.trim()
+        return if (trimmed.isEmpty()) {
+            AppResult.Failure(AppError.EmptySearchQuery)
+        } else {
+            AppResult.Failure(AppError.QueryTooLong)
+        }
+    }
+
+    private fun <T> executeGenericTool(
+        toolName: String,
+        args: Map<String, JsonPrimitive>,
+        mapper: (String) -> List<T>
+    ): AppResult<List<T>> {
+        val payload = McpGenericToolCallRequest(
+            id = requestIdGenerator.getAndIncrement(),
+            params = McpGenericToolCallParams(
+                name = toolName,
+                arguments = args
+            )
+        )
+        return when (val raw = executeRpcRequest(json.encodeToString(payload))) {
+            is AppResult.Failure -> raw
+            is AppResult.Success -> parseListEntries(raw.value, mapper)
+        }
+    }
+
+    private fun executeRpcRequest(bodyString: String): AppResult<String> {
+        val requestBody = bodyString.toRequestBody("application/json; charset=utf-8".toMediaType())
         val request = Request.Builder()
             .url(endpointUrl)
             .post(requestBody)
@@ -62,13 +191,10 @@ class McpSearchClient(
             .header("Accept", "application/json, text/event-stream")
             .build()
 
-        try {
+        return try {
             client.newCall(request).execute().use { response ->
                 when (response.code) {
-                    200 -> {
-                        val raw = response.readBodyLimited(NetworkConfig.MAX_JSON_BYTES)
-                        parseTwoStageResponse(raw)
-                    }
+                    200 -> AppResult.Success(response.readBodyLimited(NetworkConfig.MAX_JSON_BYTES))
                     403 -> AppResult.Failure(AppError.Forbidden)
                     404 -> AppResult.Failure(AppError.NotFound)
                     429 -> {
@@ -90,7 +216,7 @@ class McpSearchClient(
         }
     }
 
-    internal fun parseTwoStageResponse(rawJson: String): AppResult<List<McpUserDto>> {
+    private fun extractTextEntries(rawJson: String): AppResult<List<String>> {
         val outer = runCatching {
             json.decodeFromString<McpJsonRpcResponse>(rawJson)
         }.getOrElse {
@@ -110,25 +236,41 @@ class McpSearchClient(
             return AppResult.Failure(AppError.JsonRpcError(msg))
         }
 
-        val textEntries = result.content.filter {
-            it.type.equals("text", ignoreCase = true) && !it.text.isNullOrBlank()
+        val textEntries = result.content.mapNotNull { entry ->
+            if (entry.type.equals("text", ignoreCase = true) && !entry.text.isNullOrBlank()) {
+                entry.text
+            } else {
+                null
+            }
         }
         if (textEntries.isEmpty()) {
             return AppResult.Failure(AppError.InvalidMcpJson)
         }
+        return AppResult.Success(textEntries)
+    }
 
-        val collected = mutableListOf<McpUserDto>()
-        for (entry in textEntries) {
-            val innerText = entry.text ?: continue
-            val innerPayload = runCatching {
-                json.decodeFromString<McpUsersPayload>(innerText)
-            }.getOrElse {
-                return AppResult.Failure(AppError.InvalidMcpJson)
-            }
-            collected += innerPayload.users.filter { it.username.isNotBlank() }
+    private fun <T> parseListEntries(rawJson: String, mapper: (String) -> List<T>): AppResult<List<T>> {
+        val textEntries = when (val res = extractTextEntries(rawJson)) {
+            is AppResult.Failure -> return res
+            is AppResult.Success -> res.value
         }
 
+        val collected = mutableListOf<T>()
+        for (innerText in textEntries) {
+            val mapped = runCatching { mapper(innerText) }.getOrElse {
+                return AppResult.Failure(AppError.InvalidMcpJson)
+            }
+            collected += mapped
+        }
         return AppResult.Success(collected)
+    }
+
+    internal fun parseTwoStageResponse(rawJson: String): AppResult<List<McpUserDto>> {
+        return parseListEntries(rawJson) { innerText ->
+            json.decodeFromString<McpUsersPayload>(innerText)
+                .users
+                .filter { it.username.isNotBlank() }
+        }
     }
 
     companion object {

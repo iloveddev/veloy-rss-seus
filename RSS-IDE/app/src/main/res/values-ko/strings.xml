@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Veylo</string>
+    <string name="developer_name">IDE Labs</string>
+    <string name="community_name">S.EUS 커뮤니티</string>
+
+    <!-- Navigation -->
+    <string name="nav_feed">피드</string>
+    <string name="nav_explore">탐색</string>
+    <string name="nav_following">팔로잉</string>
+    <string name="nav_profile">프로필</string>
+
+    <!-- Common -->
+    <string name="action_retry">다시 시도</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_confirm">확인</string>
+    <string name="action_close">닫기</string>
+    <string name="action_back">뒤로</string>
+    <string name="action_refresh">새로고침</string>
+    <string name="action_share">공유</string>
+    <string name="action_open_original">S.EUS에서 열기</string>
+    <string name="action_open_in_browser">브라우저에서 열기</string>
+    <string name="action_copy_url">RSS URL 복사</string>
+    <string name="action_settings">설정</string>
+    <string name="action_notifications">알림</string>
+    <string name="action_follow">팔로우</string>
+    <string name="action_following">팔로잉</string>
+    <string name="action_unfollow">언팔로우</string>
+    <string name="action_add_manual">직접 추가</string>
+    <string name="offline_banner">오프라인 모드 — 캐시된 콘텐츠 표시 중</string>
+    <string name="copied_to_clipboard">클립보드에 복사됨</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_subtitle">S.EUS 커뮤니티를 위한 독립 RSS 리더</string>
+    <string name="onboarding_bullet_public">공식 계정을 변경하지 않고 S.EUS 공개 RSS 피드를 읽습니다.</string>
+    <string name="onboarding_bullet_local">구독 정보는 기기에 로컬 저장되며 백그라운드에서 동기화됩니다.</string>
+    <string name="onboarding_bullet_readonly">완전 읽기 전용 — Veylo에서는 게시물, 좋아요 또는 답글을 전송하지 않습니다.</string>
+    <string name="onboarding_bullet_optional">S.EUS 로그인은 선택 사항이며 게스트 모드로 바로 사용할 수 있습니다.</string>
+    <string name="onboarding_continue_seus">S.EUS로 계속하기</string>
+    <string name="onboarding_continue_guest">게스트로 계속하기</string>
+    <string name="onboarding_privacy">개인정보 처리방침</string>
+    <string name="onboarding_terms">서비스 약관</string>
+    <string name="onboarding_conditions">이용 조건</string>
+    <string name="legal_english_fallback_note">이 언어의 법률 문서는 영어로 표시됩니다.</string>
+    <string name="onboarding_auth_in_progress">S.EUS 인증 대기 중…</string>
+    <string name="onboarding_auth_helper">Chrome이 veylo.fs.kg에서 Veylo를 자동으로 열지 않으면 기본 앱 열기를 활성화하거나 콜백 URL을 붙여넣으세요.</string>
+    <string name="auth_open_applink_settings">링크 활성화 (veylo.fs.kg)</string>
+    <string name="auth_paste_callback_cta">콜백 URL 붙여넣기</string>
+    <string name="auth_paste_callback_title">S.EUS 로그인 완료</string>
+    <string name="auth_paste_callback_body">인증 후 브라우저에 표시된 전체 https://veylo.fs.kg/oauth/callback?… 주소를 복사해 여기에 붙여넣으세요.</string>
+    <string name="auth_paste_callback_hint">https://veylo.fs.kg/oauth/callback?code=…</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Veylo</string>
+    <string name="feed_empty_title">타임라인이 비어 있습니다</string>
+    <string name="feed_empty_body">S.EUS 커뮤니티 회원을 로컬로 팔로우하거나 개별 RSS 피드를 추가해 읽기를 시작하세요.</string>
+    <string name="feed_explore_users">사용자 탐색</string>
+    <string name="feed_read_more">더 보기</string>
+    <string name="feed_read_less">접기</string>
+    <string name="feed_open_detail">전체 글 읽기</string>
+    <string name="feed_mark_read">읽음으로 표시</string>
+    <string name="feed_mark_unread">읽지 않음으로 표시</string>
+    <string name="feed_unread_badge">읽지 않음</string>
+    <string name="feed_date_approximate">대략적인 날짜</string>
+    <string name="feed_date_unavailable">날짜 정보 없음</string>
+    <string name="feed_restricted_title">제한된 섹션</string>
+    <string name="feed_restricted_body">이 게시물의 일부 내용은 S.EUS에서 제한되었거나 답글이 필요합니다. 원본 게시물을 열어 확인하세요.</string>
+    <string name="feed_sync_complete">피드 업데이트됨</string>
+    <string name="feed_guest_banner">로컬 게스트 모드 — RSS로 회원을 로컬 팔로우하거나 언제든 S.EUS에 로그인할 수 있습니다.</string>
+
+    <!-- Explore -->
+    <string name="explore_title">탐색</string>
+    <string name="explore_search_hint">S.EUS 검색…</string>
+    <string name="explore_clear_search">검색 지우기</string>
+    <string name="explore_history_title">최근 검색어</string>
+    <string name="explore_clear_history">지우기</string>
+    <string name="explore_empty_title">S.EUS 콘텐츠 둘러보기</string>
+    <string name="explore_empty_body">S.EUS의 최신 게시물, 사용자, 주제, 커뮤니티를 탐색하거나 RSS로 바로 구독하세요.</string>
+    <string name="explore_no_results">\"%1$s\"에 대한 검색 결과가 없습니다.</string>
+    <string name="explore_query_too_long">검색어는 80자 이하로 입력해야 합니다.</string>
+    <string name="explore_ghost_badge">연합</string>
+    <string name="explore_ghost_unsupported">연합 계정은 개별 S.EUS RSS 피드를 제공하지 않을 수 있습니다.</string>
+    <string name="explore_rate_limited">검색 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="explore_tab_posts">게시물</string>
+    <string name="explore_tab_users">사용자</string>
+    <string name="explore_tab_topics">주제</string>
+    <string name="explore_tab_communities">커뮤니티</string>
+    <string name="explore_tab_comments">댓글</string>
+    <string name="explore_public_feed_header">S.EUS 최신 공개 피드</string>
+    <string name="explore_boards_empty">아직 사용 가능한 커뮤니티가 없습니다</string>
+    <string name="explore_feed_error_body">S.EUS 공개 콘텐츠를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="explore_board_posts_count">게시물 %1$d개</string>
+    <string name="explore_comment_author_fallback">S.EUS 회원</string>
+    <string name="explore_post_load_error">S.EUS에서 전체 게시물을 불러올 수 없습니다.</string>
+
+    <!-- Manual Subscription -->
+    <string name="manual_sub_title">RSS 구독 추가</string>
+    <string name="manual_sub_hint">사용자 이름, @핸들 또는 https://s.eus/user/feed.xml</string>
+    <string name="manual_sub_helper">검증된 https://s.eus/{username}/feed.xml 피드만 지원됩니다.</string>
+    <string name="manual_sub_submit">확인 및 구독</string>
+    <string name="manual_sub_validating">RSS 피드 확인 중…</string>
+    <string name="manual_sub_success">@%1$s 구독 완료</string>
+    <string name="manual_sub_already_subscribed">이미 @%1$s 계정을 구독 중입니다</string>
+
+    <!-- Following -->
+    <string name="following_title">팔로잉</string>
+    <string name="following_empty_title">로컬 구독이 아직 없습니다</string>
+    <string name="following_empty_body">탐색 탭에서 회원을 찾거나 사용자 이름을 직접 추가하세요. 로컬 구독은 공식 S.EUS 팔로우 목록에 영향을 주지 않습니다.</string>
+    <string name="following_posts_count">캐시된 게시물 %1$d개</string>
+    <string name="following_last_sync">마지막 동기화: %1$s</string>
+    <string name="following_never_synced">동기화 기록 없음</string>
+    <string name="following_notifications_on">알림 켜짐</string>
+    <string name="following_notifications_off">알림 꺼짐</string>
+    <string name="following_status_healthy">피드 정상</string>
+    <string name="following_status_unavailable">피드 사용 불가</string>
+    <string name="following_status_error">동기화 오류</string>
+    <string name="following_view_rss">RSS URL 보기</string>
+    <string name="following_rss_dialog_title">RSS 피드 URL</string>
+    <string name="following_unfollow_title">@%1$s 팔로우를 취소할까요?</string>
+    <string name="following_unfollow_body">@%1$s 계정의 동기화 및 알림이 중지됩니다. 캐시된 게시물을 어떻게 처리할까요?</string>
+    <string name="following_unfollow_delete">언팔로우 및 캐시 삭제</string>
+    <string name="following_unfollow_archive">언팔로우 및 캐시 보관</string>
+    <string name="following_archived_section">보관된 로컬 캐시</string>
+    <string name="following_archived_badge">보관됨</string>
+
+    <!-- Profile -->
+    <string name="profile_title">프로필</string>
+    <string name="profile_guest_title">게스트 모드</string>
+    <string name="profile_guest_subtitle">S.EUS 세션 없이 로컬로 읽는 중</string>
+    <string name="profile_sign_in_cta">S.EUS로 로그인</string>
+    <string name="profile_sign_out">로그아웃</string>
+    <string name="profile_sign_out_title">S.EUS에서 로그아웃할까요?</string>
+    <string name="profile_sign_out_body">저장된 OAuth 토큰이 이 기기에서 삭제됩니다. 캐시된 공개 게시물을 유지할까요?</string>
+    <string name="profile_sign_out_keep">캐시 유지 후 로그아웃</string>
+    <string name="profile_sign_out_wipe">캐시 삭제 후 로그아웃</string>
+    <string name="profile_official_stats">S.EUS 공식 통계</string>
+    <string name="profile_local_stats">Veylo 로컬 통계</string>
+    <string name="profile_stat_posts">게시물</string>
+    <string name="profile_stat_followers">팔로워</string>
+    <string name="profile_stat_following">팔로잉</string>
+    <string name="profile_stat_likes">좋아요</string>
+    <string name="profile_stat_masked">비공개</string>
+    <string name="profile_stat_local_subs">구독</string>
+    <string name="profile_stat_cached_posts">캐시됨</string>
+    <string name="profile_stat_unread_posts">읽지 않음</string>
+    <string name="profile_staff_badge">운영진</string>
+    <string name="profile_level_format">Lv. %1$d · %2$s</string>
+    <string name="profile_joined">%1$s 가입</string>
+    <string name="profile_website">웹사이트</string>
+    <string name="profile_github">GitHub</string>
+    <string name="profile_rss">RSS</string>
+    <string name="profile_tab_overview">개요</string>
+    <string name="profile_cached_posts_title">캐시된 RSS 게시물</string>
+    <string name="profile_no_cached_posts">@%1$s 의 캐시된 RSS 게시물이 아직 없습니다.</string>
+    <string name="profile_managed_boards">관리 게시판</string>
+    <string name="profile_managed_topics">관리 주제</string>
+    <string name="profile_import_guest_title">게스트 구독을 가져올까요?</string>
+    <string name="profile_import_guest_body">게스트 모드에 %1$d개의 로컬 구독이 있습니다. S.EUS 계정의 Veylo 로컬 프로필로 가져올까요?</string>
+    <string name="profile_import_guest_confirm">가져오기</string>
+    <string name="profile_import_guest_skip">분리 유지</string>
+    <string name="profile_own_posts_title">내 S.EUS 게시물</string>
+    <string name="profile_own_posts_subtitle">@%1$s 공개 피드</string>
+    <string name="profile_own_posts_empty">@%1$s 피드에 아직 공개 게시물이 없습니다.</string>
+    <string name="profile_translate_bio">소개 번역</string>
+
+    <!-- Publication & Translation -->
+    <string name="publication_title">게시물</string>
+    <string name="publication_source_link">S.EUS에서 원본 보기</string>
+    <string name="publication_categories">카테고리</string>
+    <string name="publication_translate">번역</string>
+    <string name="publication_translating">번역 중…</string>
+    <string name="publication_show_original">원문 보기</string>
+    <string name="publication_translated_badge">번역됨</string>
+    <string name="translation_error">지금은 이 텍스트를 번역할 수 없습니다.</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">알림</string>
+    <string name="notifications_empty_title">아직 알림이 없습니다</string>
+    <string name="notifications_empty_body">백그라운드 동기화 중 구독한 S.EUS 피드에 새 게시물이 올라오면 여기에 표시됩니다.</string>
+    <string name="notifications_mark_all_read">모두 읽음으로 표시</string>
+    <string name="notifications_clear_history">기록 지우기</string>
+    <string name="notifications_clear_confirm_body">알림 기록만 삭제되며 캐시된 게시물은 그대로 유지됩니다.</string>
+    <string name="notifications_detected_at">감지됨: %1$s</string>
+    <string name="notifications_channel_posts_name">새 게시물</string>
+    <string name="notifications_channel_posts_desc">구독 중인 S.EUS RSS 피드에 새 콘텐츠가 올라올 때 알림</string>
+    <string name="notifications_channel_sync_name">동기화 알림</string>
+    <string name="notifications_channel_sync_desc">백그라운드 동기화 상태 업데이트</string>
+    <string name="notifications_new_post_title">%1$s 님의 새 게시물</string>
+    <string name="notifications_group_summary_title">S.EUS에 새 게시물 %1$d개</string>
+    <string name="notifications_permission_title">게시물 알림 활성화</string>
+    <string name="notifications_permission_body">Veylo는 백그라운드에서 로컬로 구독 피드를 확인하고 새 게시물이 감지되면 알려줍니다. Android Doze 또는 배터리 제한으로 인해 확인이 지연될 수 있습니다.</string>
+    <string name="notifications_permission_allow">알림 허용</string>
+    <string name="notifications_permission_later">나중에</string>
+    <string name="notifications_enable_permission_action">알림 권한 허용하기</string>
+    <string name="notifications_open_system_settings">시스템 설정 열기</string>
+    <string name="notifications_send_test_action">테스트 알림 보내기</string>
+    <string name="notifications_send_test_short">테스트</string>
+    <string name="notifications_test_title">Veylo 테스트 알림</string>
+    <string name="notifications_test_body">로컬 새 게시물 알림 채널이 정상 작동 중입니다.</string>
+    <string name="notifications_test_sent">테스트 알림을 보냈습니다</string>
+
+    <!-- Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_section_appearance">화면 및 스타일</string>
+    <string name="settings_section_language">언어 및 번역</string>
+    <string name="settings_section_feed">피드 및 동기화</string>
+    <string name="settings_section_notifications">알림</string>
+    <string name="settings_section_account">계정</string>
+    <string name="settings_section_about">정보</string>
+
+    <string name="settings_language_desc">Veylo 인터페이스 언어와 요청 시 번역에 사용할 대상 언어를 선택하세요.</string>
+    <string name="settings_translation_privacy_note">게시물이나 소개에서 번역을 누르면 해당 공개 텍스트만 인증 없이 MyMemory로 전송되어 현재 언어로 번역됩니다.</string>
+
+    <string name="settings_theme">테마</string>
+    <string name="settings_theme_system">시스템</string>
+    <string name="settings_theme_light">라이트</string>
+    <string name="settings_theme_dark">다크</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_dynamic_colors">동적 색상 (Material You)</string>
+    <string name="settings_glass_enabled">글래스모피즘 표면</string>
+    <string name="settings_glass_intensity">글래스 강도</string>
+    <string name="settings_glass_low">약함</string>
+    <string name="settings_glass_medium">보통</string>
+    <string name="settings_glass_high">강함</string>
+    <string name="settings_reduced_animations">애니메이션 줄이기</string>
+    <string name="settings_performance_mode">성능 모드</string>
+    <string name="settings_performance_mode_desc">블러 및 아바타 효과를 줄여 부드러운 스크롤을 제공합니다</string>
+    <string name="settings_text_size">글꼴 크기</string>
+    <string name="settings_text_small">작게</string>
+    <string name="settings_text_normal">기본</string>
+    <string name="settings_text_large">크게</string>
+    <string name="settings_profile_effects">프로필 꾸미기 효과</string>
+
+    <string name="settings_sync_interval">동기화 주기</string>
+    <string name="settings_sync_15m">15분마다</string>
+    <string name="settings_sync_30m">30분마다</string>
+    <string name="settings_sync_1h">1시간마다</string>
+    <string name="settings_sync_3h">3시간마다</string>
+    <string name="settings_sync_manual">수동 전용</string>
+    <string name="settings_sync_note">Android의 주기적 백그라운드 작업은 대략적이며 배터리 최적화의 영향을 받습니다.</string>
+    <string name="settings_refresh_all">모든 구독 새로고침</string>
+    <string name="settings_cache_retention">캐시 보관 기간</string>
+    <string name="settings_cache_7d">7일</string>
+    <string name="settings_cache_30d">30일</string>
+    <string name="settings_cache_unlimited">무제한</string>
+    <string name="settings_auto_images">이미지 자동 로드</string>
+    <string name="settings_wifi_only_media">Wi-Fi에서만 미디어 로드</string>
+    <string name="settings_clear_posts_cache">캐시된 게시물 지우기</string>
+    <string name="settings_clear_image_cache">이미지 캐시 지우기</string>
+
+    <string name="settings_global_notifications">전체 알림</string>
+    <string name="settings_notif_previews">알림 내용 미리보기</string>
+    <string name="settings_notif_grouping">여러 알림 묶기</string>
+    <string name="settings_manage_subs_notif">구독별 알림 관리</string>
+    <string name="settings_system_notif">Android 알림 설정</string>
+    <string name="settings_notif_diag_title">알림 진단</string>
+
+    <string name="settings_current_account">현재 계정</string>
+    <string name="settings_refresh_profile">S.EUS 프로필 새로고침</string>
+    <string name="settings_import_guest">게스트 구독 가져오기</string>
+    <string name="settings_clear_local_data">로컬 계정 데이터 지우기</string>
+
+    <string name="settings_about_version">버전 %1$s</string>
+    <string name="settings_about_attribution">공개된 S.EUS 커뮤니티 콘텐츠용 독립 클라이언트입니다. S.EUS 또는 Threads와 무관합니다.</string>
+    <string name="settings_about_licenses">오픈소스 라이선스</string>
+    <string name="settings_licenses_body">Veylo — IDE Labs.\n\n사용된 오픈소스 라이브러리: Jetpack Compose, Material 3, Room, WorkManager, OkHttp, Coil, AndroidX Security Crypto, DataStore 및 Kotlinx Serialization.</string>
+    <string name="settings_diagnostics">진단</string>
+
+    <!-- Diagnostics -->
+    <string name="diagnostics_title">진단</string>
+    <string name="diagnostics_security_note">민감한 OAuth 토큰, PKCE 검증자 및 쿠키는 절대 표시되지 않습니다.</string>
+    <string name="diagnostics_app_version">앱 버전</string>
+    <string name="diagnostics_android_version">Android 버전</string>
+    <string name="diagnostics_db_status">로컬 데이터베이스</string>
+    <string name="diagnostics_sub_count">활성 구독</string>
+    <string name="diagnostics_post_count">캐시된 게시물</string>
+    <string name="diagnostics_last_sync">마지막 동기화 시도</string>
+    <string name="diagnostics_last_success_sync">마지막 동기화 성공</string>
+    <string name="diagnostics_work_status">WorkManager 상태</string>
+    <string name="diagnostics_notif_perm">알림 권한</string>
+    <string name="diagnostics_notif_system_enabled">Android 앱 알림</string>
+    <string name="diagnostics_notif_channel_posts">새 게시물 채널</string>
+    <string name="diagnostics_notif_last_delivery">마지막 로컬 전달</string>
+    <string name="diagnostics_applink_status">App Link (veylo.fs.kg)</string>
+    <string name="diagnostics_last_error">최근 비중요 오류</string>
+    <string name="diagnostics_search_api">검색 API (POST /api/mcp-public)</string>
+    <string name="diagnostics_card_api">프로필 API (GET /api/users/{u}/card)</string>
+    <string name="diagnostics_run_checks">API 연결 확인</string>
+    <string name="diagnostics_run_sync_now">지금 동기화 확인</string>
+    <string name="diagnostics_run_sync_short">지금 동기화</string>
+    <string name="diagnostics_granted">허용됨</string>
+    <string name="diagnostics_denied">거부됨</string>
+    <string name="diagnostics_enabled">켜짐</string>
+    <string name="diagnostics_disabled">꺼짐</string>
+    <string name="diagnostics_none">없음</string>
+
+    <string name="diag_db_active">Room SQLite 활성</string>
+    <string name="diag_work_scheduled">예약됨 (대기 중)</string>
+    <string name="diag_work_running">실행 중</string>
+    <string name="diag_work_succeeded">완료됨</string>
+    <string name="diag_work_waiting_network">네트워크 대기 중</string>
+    <string name="diag_work_manual_only">수동 전용</string>
+    <string name="diag_work_failed">실패</string>
+    <string name="diag_work_not_scheduled">예약 안 됨</string>
+    <string name="diag_applink_verified">검증됨</string>
+    <string name="diag_applink_selected">사용자 선택</string>
+    <string name="diag_applink_unverified">미검증</string>
+    <string name="diag_applink_unavailable">사용 불가</string>
+    <string name="diag_applink_legacy">Android 12 미만</string>
+    <string name="diag_delivery_delivered">전달됨</string>
+    <string name="diag_delivery_muted_global">전체 무음</string>
+    <string name="diag_delivery_inactive_account">비활성 계정</string>
+    <string name="diag_delivery_perm_denied">시스템 권한 없음</string>
+    <string name="diag_delivery_app_disabled">Android 설정에서 차단됨</string>
+    <string name="diag_delivery_channel_muted">채널이 무음으로 설정됨</string>
+    <string name="diag_delivery_failed">전달 실패</string>
+    <string name="diag_not_tested">테스트 안 됨</string>
+    <string name="diag_reachable_ok">정상 (연결 가능)</string>
+    <string name="diag_api_error_fmt">오류 (%1$s)</string>
+    <string name="diag_sync_result_ok">구독 %1$d개 동기화 · 새 글 %2$d개</string>
+    <string name="diag_sync_result_error">네트워크 또는 RSS 오류로 동기화 확인이 종료되었습니다</string>
+
+    <!-- Errors -->
+    <string name="error_no_internet">인터넷에 연결되어 있지 않습니다. 캐시된 데이터를 표시합니다.</string>
+    <string name="error_invalid_username">유효한 S.EUS 사용자 이름 또는 피드 URL (s.eus)을 입력하세요.</string>
+    <string name="error_user_not_found">사용자 또는 RSS 피드를 찾을 수 없습니다 (HTTP 404).</string>
+    <string name="error_forbidden">서버에서 접근이 제한되었습니다 (HTTP 403).</string>
+    <string name="error_rate_limited">요청 제한에 도달했습니다 (HTTP 429). 잠시 후 다시 시도하세요.</string>
+    <string name="error_server">S.EUS 서버 오류가 발생했습니다. 기존 캐시는 유지됩니다.</string>
+    <string name="error_timeout">요청 시간이 초과되었습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="error_invalid_rss">응답이 유효한 RSS 2.0 피드가 아닙니다.</string>
+    <string name="error_oauth_denied">S.EUS 인증이 취소되거나 거부되었습니다.</string>
+    <string name="error_oauth_state">보안 확인 실패: OAuth state가 잘못되었거나 만료되었습니다.</string>
+    <string name="error_oauth_token">S.EUS 로그인을 완료할 수 없습니다.</string>
+    <string name="error_generic">문제가 발생했습니다. 다시 시도해 주세요.</string>
+</resources>

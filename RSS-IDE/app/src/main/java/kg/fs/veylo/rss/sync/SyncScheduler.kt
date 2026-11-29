@@ -15,11 +15,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
+enum class WorkStateCode {
+    SCHEDULED,
+    RUNNING,
+    SUCCEEDED,
+    WAITING_NETWORK,
+    MANUAL_ONLY,
+    FAILED,
+    NOT_SCHEDULED
+}
+
 class SyncScheduler(private val context: Context) {
 
     private val workManager: WorkManager by lazy { WorkManager.getInstance(context) }
 
-    fun applySchedule(interval: SyncInterval) {
+    fun applySchedule(interval: SyncInterval, forceUpdate: Boolean = false) {
         if (interval == SyncInterval.MANUAL_ONLY) {
             workManager.cancelUniqueWork(UNIQUE_PERIODIC_WORK)
             return
@@ -37,9 +47,15 @@ class SyncScheduler(private val context: Context) {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
             .build()
 
+        val policy = if (forceUpdate) {
+            ExistingPeriodicWorkPolicy.UPDATE
+        } else {
+            ExistingPeriodicWorkPolicy.KEEP
+        }
+
         workManager.enqueueUniquePeriodicWork(
             UNIQUE_PERIODIC_WORK,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            policy,
             request
         )
     }
@@ -54,7 +70,7 @@ class SyncScheduler(private val context: Context) {
             .build()
         workManager.enqueueUniqueWork(
             UNIQUE_ONE_TIME_WORK,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request
         )
     }
@@ -64,17 +80,17 @@ class SyncScheduler(private val context: Context) {
         workManager.cancelUniqueWork(UNIQUE_ONE_TIME_WORK)
     }
 
-    fun observeWorkStatus(): Flow<String> {
+    fun observeWorkStateCode(): Flow<WorkStateCode> {
         return workManager.getWorkInfosForUniqueWorkFlow(UNIQUE_PERIODIC_WORK).map { infos ->
             val info = infos.firstOrNull()
             when (info?.state) {
-                WorkInfo.State.ENQUEUED -> "Scheduled (ENQUEUED)"
-                WorkInfo.State.RUNNING -> "Running"
-                WorkInfo.State.SUCCEEDED -> "Succeeded"
-                WorkInfo.State.BLOCKED -> "Waiting for network"
-                WorkInfo.State.CANCELLED -> "Manual only"
-                WorkInfo.State.FAILED -> "Failed"
-                null -> "Not scheduled"
+                WorkInfo.State.ENQUEUED -> WorkStateCode.SCHEDULED
+                WorkInfo.State.RUNNING -> WorkStateCode.RUNNING
+                WorkInfo.State.SUCCEEDED -> WorkStateCode.SUCCEEDED
+                WorkInfo.State.BLOCKED -> WorkStateCode.WAITING_NETWORK
+                WorkInfo.State.CANCELLED -> WorkStateCode.MANUAL_ONLY
+                WorkInfo.State.FAILED -> WorkStateCode.FAILED
+                null -> WorkStateCode.NOT_SCHEDULED
             }
         }
     }

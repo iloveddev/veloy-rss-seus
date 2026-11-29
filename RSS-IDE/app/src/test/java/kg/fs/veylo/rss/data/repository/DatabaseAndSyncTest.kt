@@ -10,9 +10,11 @@ import kg.fs.veylo.rss.core.utils.AppResult
 import kg.fs.veylo.rss.data.local.database.RssIdeDatabase
 import kg.fs.veylo.rss.data.local.database.SettingsDataStore
 import kg.fs.veylo.rss.data.local.entity.AccountEntity
+import kg.fs.veylo.rss.data.local.entity.SubscriptionEntity
 import kg.fs.veylo.rss.data.remote.mcp.McpSearchClient
 import kg.fs.veylo.rss.data.remote.profile.UserCardClient
 import kg.fs.veylo.rss.data.remote.rss.RssClient
+import kg.fs.veylo.rss.domain.FeedStatus
 import kg.fs.veylo.rss.notifications.RssNotificationManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +129,7 @@ class DatabaseAndSyncTest {
 
         // Directly insert subscription pointing to MockWebServer to test full sync lifecycle
         val subId = database.subscriptionDao().insert(
-            kg.fs.veylo.rss.data.local.entity.SubscriptionEntity(
+            SubscriptionEntity(
                 ownerAccountId = "guest",
                 username = "ilove",
                 rssUrl = server.url("/ilove/feed.xml").toString(),
@@ -139,7 +141,7 @@ class DatabaseAndSyncTest {
                 lastSyncAttempt = null,
                 etag = null,
                 lastModified = null,
-                feedStatus = kg.fs.veylo.rss.domain.FeedStatus.HEALTHY,
+                feedStatus = FeedStatus.HEALTHY,
                 archived = false
             )
         )
@@ -159,11 +161,11 @@ class DatabaseAndSyncTest {
         server.enqueue(MockResponse().setResponseCode(304))
         val notModifiedSync = feedRepository.syncSingleSubscription(subId, allowNotifications = true)
         assertTrue(notModifiedSync is AppResult.Success && notModifiedSync.value == 0)
-        val req304 = server.takeRequest() // first request
+        server.takeRequest()
         val req304Second = server.takeRequest()
         assertEquals("\"v1\"", req304Second.getHeader("If-None-Match"))
 
-        // 3. Subsequent sync: First post updated + Second post added -> updates First (preserves read=true, no notif), notifies Second!
+        // 3. Subsequent sync via syncAllActiveSubscriptions(allowNotifications=true): First post updated + Second post added -> notifies Second!
         val updatedXml = """
             <rss version="2.0"><channel><title>Ilov · SEUS Community</title>
               <item>
@@ -184,8 +186,10 @@ class DatabaseAndSyncTest {
         """.trimIndent()
 
         server.enqueue(MockResponse().setResponseCode(200).setBody(updatedXml))
-        val secondSync = feedRepository.syncSingleSubscription(subId, allowNotifications = true)
-        assertTrue(secondSync is AppResult.Success && secondSync.value == 1)
+        val summary = feedRepository.syncAllActiveSubscriptions("guest", allowNotifications = true)
+        assertEquals(1, summary.syncedSubscriptions)
+        assertEquals(1, summary.newPublicationsCount)
+        assertEquals(1, summary.notifiedCount)
 
         val guestFeed = feedRepository.observeActiveFeed("guest").first()
         assertEquals(2, guestFeed.size)
@@ -197,6 +201,11 @@ class DatabaseAndSyncTest {
         val notifs = feedRepository.observeNotifications("guest").first()
         assertEquals(1, notifs.size)
         assertEquals("https://s.eus/post/2", notifs[0].publicationId)
+        assertEquals(1, feedRepository.observeUnreadNotificationCount("guest").first())
+
+        // Opening the post marks notification read cleanly
+        feedRepository.markNotificationReadByPublication("guest", "https://s.eus/post/2")
+        assertEquals(0, feedRepository.observeUnreadNotificationCount("guest").first())
 
         // 4. Unfollow with retainAsArchived=true removes from active feed but retains archived count
         feedRepository.unfollow(subId, retainAsArchived = true)
