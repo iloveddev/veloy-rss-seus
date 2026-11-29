@@ -35,37 +35,40 @@ class ProfileRepository(
     ): AppResult<List<McpUserDto>> {
         val result = mcpSearchClient.searchUsers(query, limit)
         if (result is AppResult.Success && recordHistory) {
-            val trimmed = query.trim()
-            if (trimmed.isNotEmpty()) {
-                val safeAccountId = accountId.ifBlank { SettingsDataStore.GUEST_ACCOUNT_ID }
-                if (accountDao != null && accountDao.getAccount(safeAccountId) == null) {
-                    accountDao.upsert(
-                        AccountEntity(
-                            localAccountId = safeAccountId,
-                            oauthSubject = null,
-                            username = null,
-                            displayName = if (safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID) "Guest" else safeAccountId,
-                            avatarUrl = null,
-                            coverUrl = null,
-                            bio = null,
-                            website = null,
-                            profileUrl = null,
-                            locale = null,
-                            lastProfileSync = null,
-                            guestAccount = safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID
-                        )
-                    )
-                }
-                searchHistoryDao.upsert(
-                    SearchHistoryEntity(
-                        ownerAccountId = safeAccountId,
-                        query = trimmed,
-                        lastUsedAt = System.currentTimeMillis()
-                    )
-                )
-            }
+            recordSearchQuery(accountId, query)
         }
         return result
+    }
+
+    suspend fun recordSearchQuery(accountId: String, query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        val safeAccountId = accountId.ifBlank { SettingsDataStore.GUEST_ACCOUNT_ID }
+        if (accountDao != null && accountDao.getAccount(safeAccountId) == null) {
+            accountDao.upsert(
+                AccountEntity(
+                    localAccountId = safeAccountId,
+                    oauthSubject = null,
+                    username = null,
+                    displayName = if (safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID) "Guest" else safeAccountId,
+                    avatarUrl = null,
+                    coverUrl = null,
+                    bio = null,
+                    website = null,
+                    profileUrl = null,
+                    locale = null,
+                    lastProfileSync = null,
+                    guestAccount = safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID
+                )
+            )
+        }
+        searchHistoryDao.upsert(
+            SearchHistoryEntity(
+                ownerAccountId = safeAccountId,
+                query = trimmed,
+                lastUsedAt = System.currentTimeMillis()
+            )
+        )
     }
 
     fun observeSearchHistory(accountId: String): Flow<List<String>> {

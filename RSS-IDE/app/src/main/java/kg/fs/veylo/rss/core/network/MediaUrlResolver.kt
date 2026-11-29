@@ -60,6 +60,8 @@ object MediaUrlResolver {
         }.getOrNull()
     }
 
+    fun resolveMediaUrl(rawPathOrUrl: String?): String? = resolve(rawPathOrUrl)
+
     /**
      * Resolves a relative URL from RSS/HTML content against https://s.eus, rejecting unsafe schemes.
      */

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.AssetManager
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +30,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kg.fs.veylo.rss.core.utils.LocaleHelper
+import kg.fs.veylo.rss.domain.AppLanguage
 import kg.fs.veylo.rss.navigation.RssIdeRoot
 import kg.fs.veylo.rss.notifications.RssNotificationManager
 import kg.fs.veylo.rss.ui.MainViewModel
@@ -58,12 +60,8 @@ class MainActivity : ComponentActivity() {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
 
-            val localizedContext = remember(settings.appLanguage) {
-                val configCtx = LocaleHelper.wrapContextWithLocale(this@MainActivity, settings.appLanguage)
-                object : ContextWrapper(this@MainActivity) {
-                    override fun getResources(): Resources = configCtx.resources
-                    override fun getAssets(): AssetManager = configCtx.assets
-                }
+            val (localizedContext, localizedConfig) = remember(settings.appLanguage) {
+                buildLocalizedContextAndConfig(settings.appLanguage)
             }
 
             LaunchedEffect(settings.appLanguage) {
@@ -87,7 +85,7 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedContext.resources.configuration
+                LocalConfiguration provides localizedConfig
             ) {
                 RssIdeTheme(settings = settings) {
                     RssIdeRoot(
@@ -107,6 +105,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun buildLocalizedContextAndConfig(language: AppLanguage): Pair<Context, Configuration> {
+        val configCtx = LocaleHelper.wrapContextWithLocale(this, language)
+        val wrapper = object : ContextWrapper(this) {
+            override fun getResources(): Resources = configCtx.resources
+            override fun getAssets(): AssetManager = configCtx.assets
+        }
+        return wrapper to configCtx.resources.configuration
     }
 
     override fun onNewIntent(intent: Intent) {
