@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.ui.components.common.RssIdeLogo
 import kg.fs.veylo.rss.ui.theme.GlassSurface
+import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
+import kg.fs.veylo.rss.ui.theme.seusPopInEntrance
 
 @Composable
 fun OnboardingScreen(
@@ -51,6 +53,8 @@ fun OnboardingScreen(
     authErrorMessage: String?,
     onContinueWithSeus: () -> Unit,
     onContinueAsGuest: () -> Unit,
+    onOpenAppLinkSettings: () -> Unit,
+    onPasteCallbackUrl: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenTerms: () -> Unit,
     modifier: Modifier = Modifier
@@ -62,6 +66,13 @@ fun OnboardingScreen(
             .fillMaxSize()
             .background(scheme.background)
     ) {
+        SeusTopProgressBar(
+            visible = isAuthInProgress,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -75,6 +86,7 @@ fun OnboardingScreen(
             Spacer(Modifier.height(16.dp))
 
             Column(
+                modifier = Modifier.seusPopInEntrance(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -102,8 +114,10 @@ fun OnboardingScreen(
             Spacer(Modifier.height(24.dp))
 
             GlassSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .seusPopInEntrance(),
+                shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -143,6 +157,53 @@ fun OnboardingScreen(
                         color = scheme.error,
                         textAlign = TextAlign.Center
                     )
+                }
+
+                if (isAuthInProgress) {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(12.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = stringResource(R.string.onboarding_auth_helper),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onOpenAppLinkSettings,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.auth_open_applink_settings),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = scheme.onSurface
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = onPasteCallbackUrl,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.auth_paste_callback_cta),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = scheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Button(

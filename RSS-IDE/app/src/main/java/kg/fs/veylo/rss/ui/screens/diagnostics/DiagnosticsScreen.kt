@@ -1,8 +1,10 @@
 package kg.fs.veylo.rss.ui.screens.diagnostics
 
+import android.content.Context
 import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,21 +23,31 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kg.fs.veylo.rss.BuildConfig
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.network.NetworkConfig
+import kg.fs.veylo.rss.core.utils.BrowserHelper
 import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 
 data class DiagnosticsSnapshot(
     val subscriptionCount: Int,
@@ -57,22 +69,18 @@ fun DiagnosticsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scheme = MaterialTheme.colorScheme
-    val appLinkStatus = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching {
-                val manager = context.getSystemService(DomainVerificationManager::class.java)
-                val userState = manager?.getDomainVerificationUserState(context.packageName)
-                val hostState = userState?.hostToStateMap?.get(NetworkConfig.OAUTH_REDIRECT_HOST)
-                when (hostState) {
-                    DomainVerificationUserState.DOMAIN_STATE_VERIFIED -> "Verified"
-                    DomainVerificationUserState.DOMAIN_STATE_SELECTED -> "User selected"
-                    else -> "Unverified (deploy assetlinks.json)"
-                }
-            }.getOrDefault("Unavailable")
-        } else {
-            "API < 31 (legacy intent verification)"
+    var appLinkStatus by remember { mutableStateOf(resolveAppLinkStatus(context)) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                appLinkStatus = resolveAppLinkStatus(context)
+            }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Column(
@@ -97,6 +105,8 @@ fun DiagnosticsScreen(
                 )
             }
         )
+
+        SeusTopProgressBar(visible = snapshot.isCheckingApis)
 
         LazyColumn(
             modifier = Modifier
@@ -178,18 +188,50 @@ fun DiagnosticsScreen(
             }
 
             item {
-                Button(
-                    onClick = onRunApiChecks,
-                    enabled = !snapshot.isCheckingApis,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                ) {
-                    Text(stringResource(R.string.diagnostics_run_checks))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { BrowserHelper.openAppByDefaultSettings(context) },
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auth_open_applink_settings),
+                            color = scheme.onSurface
+                        )
+                    }
+                    Button(
+                        onClick = onRunApiChecks,
+                        enabled = !snapshot.isCheckingApis,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(stringResource(R.string.diagnostics_run_checks))
+                    }
                 }
             }
         }
+    }
+}
+
+private fun resolveAppLinkStatus(context: Context): String {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runCatching {
+            val manager = context.getSystemService(DomainVerificationManager::class.java)
+            val userState = manager?.getDomainVerificationUserState(context.packageName)
+            val hostState = userState?.hostToStateMap?.get(NetworkConfig.OAUTH_REDIRECT_HOST)
+            when (hostState) {
+                DomainVerificationUserState.DOMAIN_STATE_VERIFIED -> "Verified"
+                DomainVerificationUserState.DOMAIN_STATE_SELECTED -> "User selected"
+                else -> "Unverified (host challenge / assetlinks.json)"
+            }
+        }.getOrDefault("Unavailable")
+    } else {
+        "API < 31 (legacy intent verification)"
     }
 }
 

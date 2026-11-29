@@ -82,6 +82,8 @@ fun SettingsScreen(
     onManagePerSubNotifications: () -> Unit,
     onOpenSystemNotificationSettings: () -> Unit,
     onSignIn: () -> Unit,
+    onOpenAppLinkSettings: () -> Unit,
+    onPasteCallbackUrl: () -> Unit,
     onRefreshProfile: () -> Unit,
     onSignOut: (Boolean) -> Unit,
     onImportGuestSubscriptions: () -> Unit,
@@ -370,6 +372,10 @@ fun SettingsScreen(
                         ) {
                             Text(stringResource(R.string.profile_sign_in_cta))
                         }
+                        SettingsActionRow(
+                            title = stringResource(R.string.auth_paste_callback_cta),
+                            onClick = onPasteCallbackUrl
+                        )
                     } else {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_refresh_profile),
@@ -388,6 +394,10 @@ fun SettingsScreen(
                             onClick = { showSignOutDialog = true }
                         )
                     }
+                    SettingsActionRow(
+                        title = stringResource(R.string.auth_open_applink_settings),
+                        onClick = onOpenAppLinkSettings
+                    )
                 }
             }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +65,9 @@ import kg.fs.veylo.rss.domain.FeedPublication
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.SeusPalette
+import kg.fs.veylo.rss.ui.theme.seusPressScale
+import kg.fs.veylo.rss.ui.theme.seusSlideUpEntrance
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -75,8 +80,10 @@ fun ThreadsPublicationItem(
     onShare: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable(publication.publicationId) { mutableStateOf(false) }
+    val rowInteraction = remember { MutableInteractionSource() }
 
     val timeLabel = when (publication.dateValidity) {
         DateValidity.EXACT -> DateTimeUtils.formatCompactLocal(publication.publishedAtMillis)
@@ -84,10 +91,23 @@ fun ThreadsPublicationItem(
         DateValidity.UNAVAILABLE -> stringResource(R.string.feed_date_unavailable)
     }
 
+    val unreadBg = if (!publication.isRead) {
+        val baseTint = if (glass.isDark) SeusPalette.UnreadTintDark else SeusPalette.UnreadTintLight
+        baseTint.copy(alpha = if (glass.isDark) 0.28f else 0.40f)
+    } else {
+        androidx.compose.ui.graphics.Color.Transparent
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onOpenDetail(publication.publicationId) }
+            .seusSlideUpEntrance(key = publication.publicationId)
+            .seusPressScale(rowInteraction, pressedScale = 0.992f)
+            .background(unreadBg)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = androidx.compose.material3.ripple()
+            ) { onOpenDetail(publication.publicationId) }
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .animateContentSize()
     ) {

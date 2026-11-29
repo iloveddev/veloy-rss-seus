@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.utils.AppError
+import kg.fs.veylo.rss.ui.theme.seusPopInEntrance
 
 @Composable
 fun OfflineStatusBanner(
@@ -96,6 +97,7 @@ fun EmptyOrErrorState(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .seusPopInEntrance()
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -313,6 +315,72 @@ fun NotificationPermissionRationaleDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.notifications_permission_later))
+            }
+        }
+    )
+}
+
+@Composable
+fun PasteOAuthCallbackDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Boolean
+) {
+    var input by remember { mutableStateOf("") }
+    var invalidFormat by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(10.dp),
+        containerColor = scheme.surfaceContainer,
+        title = { Text(stringResource(R.string.auth_paste_callback_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.auth_paste_callback_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        invalidFormat = false
+                    },
+                    singleLine = false,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(8.dp),
+                    placeholder = { Text(stringResource(R.string.auth_paste_callback_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (invalidFormat) {
+                    Text(
+                        text = stringResource(R.string.error_oauth_state),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val accepted = onSubmit(input)
+                    if (accepted) {
+                        onDismiss()
+                    } else {
+                        invalidFormat = true
+                    }
+                },
+                enabled = input.isNotBlank(),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

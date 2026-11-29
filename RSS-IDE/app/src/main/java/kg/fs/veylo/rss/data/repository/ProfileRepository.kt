@@ -1,9 +1,12 @@
 package kg.fs.veylo.rss.data.repository
 
 import kg.fs.veylo.rss.core.utils.AppResult
+import kg.fs.veylo.rss.data.local.dao.AccountDao
 import kg.fs.veylo.rss.data.local.dao.PublicProfileDao
 import kg.fs.veylo.rss.data.local.dao.SearchHistoryDao
 import kg.fs.veylo.rss.data.local.database.RoomConverters
+import kg.fs.veylo.rss.data.local.database.SettingsDataStore
+import kg.fs.veylo.rss.data.local.entity.AccountEntity
 import kg.fs.veylo.rss.data.local.entity.PublicProfileEntity
 import kg.fs.veylo.rss.data.local.entity.SearchHistoryEntity
 import kg.fs.veylo.rss.data.remote.mcp.McpSearchClient
@@ -19,7 +22,8 @@ class ProfileRepository(
     private val mcpSearchClient: McpSearchClient,
     private val userCardClient: UserCardClient,
     private val publicProfileDao: PublicProfileDao,
-    private val searchHistoryDao: SearchHistoryDao
+    private val searchHistoryDao: SearchHistoryDao,
+    private val accountDao: AccountDao? = null
 ) {
     private val enrichmentSemaphore = Semaphore(MAX_CONCURRENT_ENRICHMENT)
 
@@ -33,9 +37,28 @@ class ProfileRepository(
         if (result is AppResult.Success && recordHistory) {
             val trimmed = query.trim()
             if (trimmed.isNotEmpty()) {
+                val safeAccountId = accountId.ifBlank { SettingsDataStore.GUEST_ACCOUNT_ID }
+                if (accountDao != null && accountDao.getAccount(safeAccountId) == null) {
+                    accountDao.upsert(
+                        AccountEntity(
+                            localAccountId = safeAccountId,
+                            oauthSubject = null,
+                            username = null,
+                            displayName = if (safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID) "Guest" else safeAccountId,
+                            avatarUrl = null,
+                            coverUrl = null,
+                            bio = null,
+                            website = null,
+                            profileUrl = null,
+                            locale = null,
+                            lastProfileSync = null,
+                            guestAccount = safeAccountId == SettingsDataStore.GUEST_ACCOUNT_ID
+                        )
+                    )
+                }
                 searchHistoryDao.upsert(
                     SearchHistoryEntity(
-                        ownerAccountId = accountId,
+                        ownerAccountId = safeAccountId,
                         query = trimmed,
                         lastUsedAt = System.currentTimeMillis()
                     )

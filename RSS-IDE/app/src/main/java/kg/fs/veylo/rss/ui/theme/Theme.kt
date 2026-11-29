@@ -42,67 +42,79 @@ data class GlassRuntimeConfig(
 
 val LocalGlassConfig = staticCompositionLocalOf { GlassRuntimeConfig() }
 
+object SeusPalette {
+    val LinkBlue = Color(0xFF3B82F6)
+    val SuccessLight = Color(0xFF09825D)
+    val SuccessDark = Color(0xFF3FB950)
+    val WarningLight = Color(0xFF983705)
+    val WarningDark = Color(0xFFD29922)
+    val UnreadTintLight = Color(0xFFFFF6DC)
+    val UnreadTintDark = Color(0xFF2B2413)
+    val HoverLight = Color(0xFFEEF1F5)
+    val HoverDark = Color(0xFF1F2630)
+}
+
 private val LightFallbackColors = lightColorScheme(
-    primary = Color(0xFF09090B),
+    primary = Color(0xFF24292F),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFECEEF2),
-    onPrimaryContainer = Color(0xFF09090B),
-    secondary = Color(0xFF525560),
+    primaryContainer = Color(0xFFF0F3F5),
+    onPrimaryContainer = Color(0xFF1A1F36),
+    secondary = Color(0xFF4F566B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFF3F4F6),
-    onSecondaryContainer = Color(0xFF181920),
-    tertiary = Color(0xFF4F46E5),
+    secondaryContainer = Color(0xFFF0F3F5),
+    onSecondaryContainer = Color(0xFF1A1F36),
+    tertiary = Color(0xFF3B82F6),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFEEF2FF),
-    onTertiaryContainer = Color(0xFF1E1B4B),
+    tertiaryContainer = Color(0xFFEFF6FF),
+    onTertiaryContainer = Color(0xFF1E3A8A),
     background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF09090B),
+    onBackground = Color(0xFF1A1F36),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF09090B),
-    surfaceVariant = Color(0xFFF1F2F5),
-    onSurfaceVariant = Color(0xFF636670),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF9FAFB),
-    surfaceContainer = Color(0xFFF4F5F7),
-    surfaceContainerHigh = Color(0xFFECEEF2),
-    surfaceContainerHighest = Color(0xFFE4E6EB),
-    outline = Color(0xFFD1D5DB),
-    outlineVariant = Color(0xFFE5E7EB),
-    error = Color(0xFFDC2626),
+    onSurface = Color(0xFF1A1F36),
+    surfaceVariant = Color(0xFFF0F3F5),
+    onSurfaceVariant = Color(0xFF697386),
+    surfaceContainerLowest = Color(0xFFFCFCFC),
+    surfaceContainerLow = Color(0xFFF6F8FA),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFF0F3F5),
+    surfaceContainerHighest = Color(0xFFEEF1F5),
+    outline = Color(0xFFD0D7DE),
+    outlineVariant = Color(0xFFE3E8EE),
+    error = Color(0xFFCD3D64),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFEF2F2),
+    errorContainer = Color(0xFFFEE2E2),
     onErrorContainer = Color(0xFF991B1B)
 )
 
 private val DarkFallbackColors = darkColorScheme(
-    primary = Color(0xFFFAFAFC),
-    onPrimary = Color(0xFF09090B),
-    primaryContainer = Color(0xFF1C1E26),
-    onPrimaryContainer = Color(0xFFFAFAFC),
-    secondary = Color(0xFFA1A6B3),
-    onSecondary = Color(0xFF09090B),
-    secondaryContainer = Color(0xFF15171D),
-    onSecondaryContainer = Color(0xFFE4E6EE),
-    tertiary = Color(0xFF8B99F8),
-    onTertiary = Color(0xFF0B0F26),
-    tertiaryContainer = Color(0xFF1B1F33),
-    onTertiaryContainer = Color(0xFFD8DFFF),
-    background = Color(0xFF09090B),
-    onBackground = Color(0xFFF4F4F6),
-    surface = Color(0xFF09090B),
-    onSurface = Color(0xFFF4F4F6),
-    surfaceVariant = Color(0xFF171920),
-    onSurfaceVariant = Color(0xFF8B8E99),
-    surfaceContainerLowest = Color(0xFF050507),
-    surfaceContainerLow = Color(0xFF0E0F13),
-    surfaceContainer = Color(0xFF111216),
-    surfaceContainerHigh = Color(0xFF171920),
-    surfaceContainerHighest = Color(0xFF1F212A),
-    outline = Color(0xFF343744),
-    outlineVariant = Color(0xFF21232D),
-    error = Color(0xFFF87171),
+    primary = Color(0xFFE6EDF3),
+    onPrimary = Color(0xFF161B22),
+    primaryContainer = Color(0xFF21262D),
+    onPrimaryContainer = Color(0xFFE6EDF3),
+    secondary = Color(0xFFC9D1D9),
+    onSecondary = Color(0xFF161B22),
+    secondaryContainer = Color(0xFF21262D),
+    onSecondaryContainer = Color(0xFFE6EDF3),
+    tertiary = Color(0xFF3B82F6),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFF1C2536),
+    onTertiaryContainer = Color(0xFFBFDBFE),
+    background = Color(0xFF1A1A1A),
+    onBackground = Color(0xFFE6EDF3),
+    surface = Color(0xFF1A1A1A),
+    onSurface = Color(0xFFE6EDF3),
+    surfaceVariant = Color(0xFF21262D),
+    onSurfaceVariant = Color(0xFF9198A1),
+    surfaceContainerLowest = Color(0xFF010409),
+    surfaceContainerLow = Color(0xFF161B22),
+    surfaceContainer = Color(0xFF1C2128),
+    surfaceContainerHigh = Color(0xFF21262D),
+    surfaceContainerHighest = Color(0xFF282D33),
+    outline = Color(0xFF3D444D),
+    outlineVariant = Color(0xFF30363D),
+    error = Color(0xFFF85149),
     onError = Color(0xFF260909),
-    errorContainer = Color(0xFF271316),
+    errorContainer = Color(0xFF2B1418),
     onErrorContainer = Color(0xFFFCA5A5)
 )
 
@@ -110,19 +122,19 @@ private fun ColorScheme.toAmoledScheme(): ColorScheme = copy(
     background = Color(0xFF000000),
     surface = Color(0xFF000000),
     surfaceContainerLowest = Color(0xFF000000),
-    surfaceContainerLow = Color(0xFF070709),
-    surfaceContainer = Color(0xFF0C0D10),
-    surfaceContainerHigh = Color(0xFF121318),
-    surfaceContainerHighest = Color(0xFF191B22),
-    outlineVariant = Color(0xFF1D1F28)
+    surfaceContainerLow = Color(0xFF080A0D),
+    surfaceContainer = Color(0xFF0D1015),
+    surfaceContainerHigh = Color(0xFF161B22),
+    surfaceContainerHighest = Color(0xFF1F2630),
+    outlineVariant = Color(0xFF21262D)
 )
 
 private val RssIdeShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
+    extraSmall = RoundedCornerShape(3.dp),
     small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(10.dp),
+    extraLarge = RoundedCornerShape(12.dp)
 )
 
 private fun scaledTypography(preset: TextSizePreset): Typography {

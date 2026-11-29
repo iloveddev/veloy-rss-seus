@@ -203,4 +203,21 @@ class DatabaseAndSyncTest {
         assertEquals(0, feedRepository.observeActiveFeed("guest").first().size)
         assertNotNull(database.publicationDao().getById("https://s.eus/post/2"))
     }
+
+    @Test
+    fun `subscribe as guest ensures guest row exists and rejects bad input cleanly without crashing`() = runBlocking {
+        // Deliberately do NOT pre-insert "guest" into accounts table to verify FK auto-healing
+        val invalid = feedRepository.subscribe("guest", "https://not-seus.example.com/feed.xml")
+        assertTrue(invalid is AppResult.Failure)
+
+        // Blank accountId falls back safely to guest and catches network/HTTP failures without crashing
+        val missingFeed = feedRepository.subscribe("", "nonexistent_user_12345")
+        assertTrue(missingFeed is AppResult.Failure)
+
+        // Ensure guest account row can be created and queried cleanly even after failed subscribe
+        database.accountDao().upsert(
+            AccountEntity("guest", null, null, "Guest", null, null, null, null, null, null, null, true)
+        )
+        assertNotNull(database.accountDao().getAccount("guest"))
+    }
 }

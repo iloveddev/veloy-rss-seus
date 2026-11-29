@@ -25,6 +25,7 @@ import kg.fs.veylo.rss.domain.ThemeMode
 import kg.fs.veylo.rss.domain.UserSettings
 import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsSnapshot
 import kg.fs.veylo.rss.ui.screens.explore.ExploreController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -224,8 +225,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            authRepository.handleOAuthCallback(raw)
+            runCatching { authRepository.handleOAuthCallback(raw) }
         }
+    }
+
+    fun handlePastedOAuthCallback(rawInput: String): Boolean {
+        val candidate = rawInput.trim()
+        val uri = runCatching { Uri.parse(candidate) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            !uri.host.equals(NetworkConfig.OAUTH_REDIRECT_HOST, ignoreCase = true) ||
+            uri.path != NetworkConfig.OAUTH_REDIRECT_PATH
+        ) {
+            return false
+        }
+        viewModelScope.launch {
+            runCatching { authRepository.handleOAuthCallback(uri.toString()) }
+        }
+        return true
     }
 
     fun confirmGuestImport() {
@@ -289,7 +305,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isAddingManualSub.value = true
             _manualSubError.value = null
-            when (val res = feedRepository.subscribe(activeAccountId.value, rawInput)) {
+            val res = try {
+                feedRepository.subscribe(activeAccountId.value, rawInput)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                AppResult.Failure(AppError.Unknown(t.message))
+            }
+            when (res) {
                 is AppResult.Success -> {
                     _isAddingManualSub.value = false
                     _showManualSubDialog.value = false
@@ -353,7 +376,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun followUsername(username: String, onDone: (AppResult<SubscriptionItem>) -> Unit) {
         viewModelScope.launch {
-            val res = feedRepository.subscribe(activeAccountId.value, username)
+            val res = try {
+                feedRepository.subscribe(activeAccountId.value, username)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                AppResult.Failure(AppError.Unknown(t.message))
+            }
             if (res is AppResult.Success) {
                 maybeRequestNotificationPermissionContextually()
             }

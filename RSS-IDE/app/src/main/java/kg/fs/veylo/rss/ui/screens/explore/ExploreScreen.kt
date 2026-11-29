@@ -3,6 +3,7 @@ package kg.fs.veylo.rss.ui.screens.explore
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,6 +62,9 @@ import kg.fs.veylo.rss.ui.components.common.localizedErrorMessage
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.ReputationAndBadgesRow
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
+import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
+import kg.fs.veylo.rss.ui.theme.seusPressScale
+import kg.fs.veylo.rss.ui.theme.seusSlideUpEntrance
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -178,13 +182,7 @@ fun ExploreScreen(
 
         OfflineStatusBanner(isOnline = isOnline)
 
-        if (state.isSearching) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = scheme.onSurface,
-                trackColor = scheme.outlineVariant
-            )
-        }
+        SeusTopProgressBar(visible = state.isSearching)
 
         state.error?.let { err ->
             InlineErrorBanner(
@@ -327,11 +325,18 @@ private fun ExploreUserRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val card = user.enrichedProfile
+    val rowInteraction = remember { MutableInteractionSource() }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpenProfile)
+            .seusSlideUpEntrance(key = user.username)
+            .seusPressScale(rowInteraction, pressedScale = 0.992f)
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onOpenProfile
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top
     ) {

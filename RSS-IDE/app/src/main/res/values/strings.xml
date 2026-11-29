@@ -40,7 +40,13 @@
     <string name="onboarding_continue_guest">Continue as guest</string>
     <string name="onboarding_privacy">Privacy Policy</string>
     <string name="onboarding_terms">Terms of Service</string>
-    <string name="onboarding_auth_in_progress">Opening S.EUS authorization…</string>
+    <string name="onboarding_auth_in_progress">Waiting for S.EUS authorization…</string>
+    <string name="onboarding_auth_helper">If Chrome does not open RSS IDE automatically on veylo.fs.kg, enable Open by default or paste the callback URL.</string>
+    <string name="auth_open_applink_settings">Enable link (veylo.fs.kg)</string>
+    <string name="auth_paste_callback_cta">Paste callback URL</string>
+    <string name="auth_paste_callback_title">Complete S.EUS sign-in</string>
+    <string name="auth_paste_callback_body">Copy the full https://veylo.fs.kg/oauth/callback?… address shown in the browser after authorizing and paste it here.</string>
+    <string name="auth_paste_callback_hint">https://veylo.fs.kg/oauth/callback?code=…</string>
 
     <!-- Feed -->
     <string name="feed_title">RSS IDE</string>
@@ -58,6 +64,7 @@
     <string name="feed_restricted_title">Restricted section</string>
     <string name="feed_restricted_body">Some content in this publication is gated or restricted on S.EUS. Open the original post to view it.</string>
     <string name="feed_sync_complete">Feed updated</string>
+    <string name="feed_guest_banner">Local Guest Mode — follow members locally via RSS, or sign in with S.EUS anytime.</string>
 
     <!-- Explore -->
     <string name="explore_title">Explore</string>

@@ -2,9 +2,8 @@ package kg.fs.veylo.rss.ui.components.navigation
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.SeusMotion
 
 enum class PrimaryDestination(
     val route: String,
@@ -133,23 +133,19 @@ fun FloatingGlassBottomNav(
         scheme.surfaceContainerLowest
     }
 
+    val transitionDuration = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW
+
     AnimatedVisibility(
         visible = visible,
         modifier = modifier.fillMaxWidth(),
         enter = slideInVertically(
             initialOffsetY = { it },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = if (glass.reducedAnimations) Spring.StiffnessHigh else Spring.StiffnessMediumLow
-            )
-        ) + fadeIn(),
+            animationSpec = tween(durationMillis = transitionDuration, easing = SeusMotion.EaseOutExpo)
+        ) + fadeIn(tween(durationMillis = transitionDuration)),
         exit = slideOutVertically(
             targetOffsetY = { it },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = if (glass.reducedAnimations) Spring.StiffnessHigh else Spring.StiffnessMediumLow
-            )
-        ) + fadeOut()
+            animationSpec = tween(durationMillis = transitionDuration, easing = SeusMotion.EaseOutExpo)
+        ) + fadeOut(tween(durationMillis = transitionDuration))
     ) {
         Column(
             modifier = Modifier
@@ -173,14 +169,10 @@ fun FloatingGlassBottomNav(
                 val itemWidth = maxWidth / destinations.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = itemWidth * selectedIndex,
-                    animationSpec = if (glass.reducedAnimations) {
-                        spring(stiffness = Spring.StiffnessHigh)
-                    } else {
-                        spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    },
+                    animationSpec = tween(
+                        durationMillis = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
+                        easing = SeusMotion.EaseOutExpo
+                    ),
                     label = "navUnderlineOffset"
                 )
 

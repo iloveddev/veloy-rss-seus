@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kg.fs.veylo.rss.data.local.dao.AccountDao
 import kg.fs.veylo.rss.data.local.dao.NotificationHistoryDao
 import kg.fs.veylo.rss.data.local.dao.PublicProfileDao
@@ -49,7 +50,31 @@ abstract class RssIdeDatabase : RoomDatabase() {
                 context.applicationContext,
                 RssIdeDatabase::class.java,
                 DATABASE_NAME
-            ).build()
+            )
+                .addCallback(object : Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        super.onCreate(db)
+                        ensureGuestAccountRow(db)
+                    }
+
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        super.onOpen(db)
+                        ensureGuestAccountRow(db)
+                    }
+                })
+                .build()
+        }
+
+        private fun ensureGuestAccountRow(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO accounts (
+                    localAccountId, oauthSubject, username, displayName,
+                    avatarUrl, coverUrl, bio, website, profileUrl, locale,
+                    lastProfileSync, guestAccount
+                ) VALUES ('guest', NULL, NULL, 'Guest', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1)
+                """.trimIndent()
+            )
         }
     }
 }

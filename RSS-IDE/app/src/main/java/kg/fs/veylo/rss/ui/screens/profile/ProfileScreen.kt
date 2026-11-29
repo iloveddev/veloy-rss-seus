@@ -1,11 +1,14 @@
 package kg.fs.veylo.rss.ui.screens.profile
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -45,7 +48,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -91,6 +93,9 @@ import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.components.publication.ThreadsPublicationItem
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.SeusMotion
+import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 
 @Composable
 fun OwnProfileScreen(
@@ -139,13 +144,7 @@ fun OwnProfileScreen(
         )
 
         OfflineStatusBanner(isOnline = isOnline)
-        if (isRefreshing) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = scheme.onSurface,
-                trackColor = scheme.outlineVariant
-            )
-        }
+        SeusTopProgressBar(visible = isRefreshing)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -418,13 +417,7 @@ fun PublicProfileScreen(
         )
 
         OfflineStatusBanner(isOnline = isOnline)
-        if (isLoading) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = scheme.onSurface,
-                trackColor = scheme.outlineVariant
-            )
-        }
+        SeusTopProgressBar(visible = isLoading)
         if (!errorMessage.isNullOrBlank()) {
             InlineErrorBanner(message = errorMessage, onRetry = onRefresh)
         }
@@ -538,25 +531,59 @@ fun PublicProfileScreen(
                 )
             }
 
-            // Minimalist underline tab bar matching S.EUS web UI
+            // Minimalist underline tab bar matching S.EUS web UI with smooth EaseOutExpo pill indicator
             item {
+                val glass = LocalGlassConfig.current
+                val tabs = listOf(
+                    stringResource(R.string.profile_stat_posts),
+                    stringResource(R.string.profile_tab_overview)
+                )
                 Spacer(Modifier.height(6.dp))
-                Row(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                        .padding(horizontal = 16.dp)
                 ) {
-                    ProfileUnderlineTab(
-                        label = stringResource(R.string.profile_stat_posts),
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 }
+                    val tabWidth = maxWidth / tabs.size
+                    val indicatorOffset by animateDpAsState(
+                        targetValue = tabWidth * selectedTab,
+                        animationSpec = tween(
+                            durationMillis = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
+                            easing = SeusMotion.EaseOutExpo
+                        ),
+                        label = "profileTabOffset"
                     )
-                    ProfileUnderlineTab(
-                        label = stringResource(R.string.profile_tab_overview),
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 }
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            tabs.forEachIndexed { idx, label ->
+                                val isSelected = selectedTab == idx
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { selectedTab = idx }
+                                        .padding(vertical = 11.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .offset(x = indicatorOffset)
+                                .width(tabWidth)
+                                .height(2.5.dp)
+                                .padding(horizontal = 24.dp)
+                                .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                                .background(scheme.onSurface)
+                        )
+                    }
                 }
                 HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
             }
@@ -693,36 +720,6 @@ private fun BorderedCompactIconButton(
     }
 }
 
-@Composable
-private fun ProfileUnderlineTab(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(top = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-            ),
-            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(10.dp))
-        Box(
-            modifier = Modifier
-                .width(44.dp)
-                .height(2.dp)
-                .background(if (selected) scheme.onSurface else Color.Transparent)
-        )
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileHeaderBannerAndIdentity(
@@ -807,9 +804,9 @@ private fun ProfileHeaderBannerAndIdentity(
             Box(
                 modifier = Modifier
                     .offset(y = (-34).dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(scheme.background)
-                    .border(3.dp, scheme.background, RoundedCornerShape(14.dp))
+                    .border(3.dp, scheme.background, RoundedCornerShape(10.dp))
                     .padding(2.dp)
             ) {
                 UserAvatarWithEffect(

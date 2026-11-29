@@ -40,7 +40,8 @@ class AppContainer(context: Context) {
         mcpSearchClient = mcpSearchClient,
         userCardClient = userCardClient,
         publicProfileDao = database.publicProfileDao(),
-        searchHistoryDao = database.searchHistoryDao()
+        searchHistoryDao = database.searchHistoryDao(),
+        accountDao = database.accountDao()
     )
 
     val feedRepository = FeedRepository(
@@ -51,7 +52,8 @@ class AppContainer(context: Context) {
         rssClient = rssClient,
         profileRepository = profileRepository,
         settingsDataStore = settingsDataStore,
-        notificationManager = notificationManager
+        notificationManager = notificationManager,
+        accountDao = database.accountDao()
     )
 
     val authRepository = AuthRepository(

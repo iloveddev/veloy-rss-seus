@@ -1,18 +1,24 @@
 package kg.fs.veylo.rss.navigation
 
 import android.net.Uri
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,6 +55,7 @@ import kg.fs.veylo.rss.core.utils.ShareHelper
 import kg.fs.veylo.rss.ui.MainViewModel
 import kg.fs.veylo.rss.ui.components.common.ManualSubscriptionDialog
 import kg.fs.veylo.rss.ui.components.common.NotificationPermissionRationaleDialog
+import kg.fs.veylo.rss.ui.components.common.PasteOAuthCallbackDialog
 import kg.fs.veylo.rss.ui.components.common.localizedErrorMessage
 import kg.fs.veylo.rss.ui.components.navigation.FloatingGlassBottomNav
 import kg.fs.veylo.rss.ui.components.navigation.PrimaryDestination
@@ -63,6 +70,7 @@ import kg.fs.veylo.rss.ui.screens.profile.OwnProfileScreen
 import kg.fs.veylo.rss.ui.screens.profile.PublicProfileScreen
 import kg.fs.veylo.rss.ui.screens.publication.PublicationDetailScreen
 import kg.fs.veylo.rss.ui.screens.settings.SettingsScreen
+import kg.fs.veylo.rss.ui.theme.SeusMotion
 
 @Composable
 fun RssIdeRoot(
@@ -98,6 +106,7 @@ fun RssIdeRoot(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val bottomNavScrollState = rememberBottomNavScrollState()
+    var showPasteCallbackDialog by remember { mutableStateOf(false) }
 
     // Preserved scroll states across primary destinations
     val feedListState = rememberLazyListState()
@@ -176,8 +185,8 @@ fun RssIdeRoot(
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                enterTransition = { fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) },
-                exitTransition = { fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) }
+                enterTransition = { fadeIn(animationSpec = tween(SeusMotion.DURATION_NORMAL, easing = SeusMotion.EaseOutExpo)) },
+                exitTransition = { fadeOut(animationSpec = tween(SeusMotion.DURATION_FAST)) }
             ) {
                 composable(AppRoutes.ONBOARDING) {
                     val authError = (authProgress as? AuthProgressState.Error)?.let {
@@ -193,6 +202,8 @@ fun RssIdeRoot(
                                 popUpTo(AppRoutes.ONBOARDING) { inclusive = true }
                             }
                         },
+                        onOpenAppLinkSettings = { BrowserHelper.openAppByDefaultSettings(context) },
+                        onPasteCallbackUrl = { showPasteCallbackDialog = true },
                         onOpenPrivacy = { BrowserHelper.openUrl(context, NetworkConfig.PRIVACY_POLICY_URL) },
                         onOpenTerms = { BrowserHelper.openUrl(context, NetworkConfig.TERMS_OF_SERVICE_URL) }
                     )
@@ -435,6 +446,8 @@ fun RssIdeRoot(
                             BrowserHelper.openAppNotificationSettings(context)
                         },
                         onSignIn = { viewModel.startOAuth(context) },
+                        onOpenAppLinkSettings = { BrowserHelper.openAppByDefaultSettings(context) },
+                        onPasteCallbackUrl = { showPasteCallbackDialog = true },
                         onRefreshProfile = { viewModel.refreshOwnProfile() },
                         onSignOut = { wipe -> viewModel.signOut(wipe) },
                         onImportGuestSubscriptions = { viewModel.confirmGuestImport() },
@@ -487,12 +500,65 @@ fun RssIdeRoot(
         )
     }
 
+    if (authProgress is AuthProgressState.Authorizing &&
+        currentRoute != AppRoutes.ONBOARDING &&
+        !showPasteCallbackDialog
+    ) {
+        val scheme = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissAuthPrompt() },
+            shape = RoundedCornerShape(10.dp),
+            containerColor = scheme.surfaceContainer,
+            title = { Text(stringResource(R.string.onboarding_auth_in_progress)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.onboarding_auth_helper),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { BrowserHelper.openAppByDefaultSettings(context) },
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auth_open_applink_settings),
+                            color = scheme.onSurface
+                        )
+                    }
+                    Button(
+                        onClick = { showPasteCallbackDialog = true },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.auth_paste_callback_cta))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissAuthPrompt() }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (showPasteCallbackDialog) {
+        PasteOAuthCallbackDialog(
+            onDismiss = { showPasteCallbackDialog = false },
+            onSubmit = { raw -> viewModel.handlePastedOAuthCallback(raw) }
+        )
+    }
+
     val importPrompt = authProgress as? AuthProgressState.PromptGuestImport
     if (importPrompt != null) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissAuthPrompt() },
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(12.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_import_guest_title)) },
             text = {
                 Text(stringResource(R.string.profile_import_guest_body, importPrompt.guestSubscriptionCount))
@@ -500,7 +566,7 @@ fun RssIdeRoot(
             confirmButton = {
                 Button(
                     onClick = { viewModel.confirmGuestImport() },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(stringResource(R.string.profile_import_guest_confirm))
                 }

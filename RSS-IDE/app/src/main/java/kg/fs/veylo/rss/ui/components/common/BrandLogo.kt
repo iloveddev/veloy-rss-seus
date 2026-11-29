@@ -28,12 +28,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.SeusMotion
+import kg.fs.veylo.rss.ui.theme.SeusPalette
 
 @Composable
 fun RssIdeLogo(
@@ -102,23 +105,31 @@ fun RssIdeLogo(
 fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
     val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
-    val alpha = if (glass.reducedAnimations) {
-        0.5f
-    } else {
-        val transition = rememberInfiniteTransition(label = "skeleton")
-        val animated by transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 0.75f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 850),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "skeletonAlpha"
-        )
-        animated
-    }
+    val baseColor = scheme.surfaceContainerLow
+    val highlightColor = if (glass.isDark) SeusPalette.HoverDark else SeusPalette.HoverLight
 
-    val shimmerColor = scheme.surfaceContainerHigh.copy(alpha = alpha)
+    val shimmerBrush = if (glass.reducedAnimations) {
+        Brush.linearGradient(colors = listOf(baseColor, baseColor))
+    } else {
+        val transition = rememberInfiniteTransition(label = "seusSkeleton")
+        val shift by transition.animateFloat(
+            initialValue = -400f,
+            targetValue = 1200f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = SeusMotion.SKELETON_SHIMMER_MS,
+                    easing = SeusMotion.ProgressEasing
+                ),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "skeletonSweep"
+        )
+        Brush.linearGradient(
+            colors = listOf(baseColor, highlightColor, baseColor),
+            start = Offset(shift, 0f),
+            end = Offset(shift + 380f, 180f)
+        )
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         repeat(4) {
@@ -131,8 +142,8 @@ fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(shimmerColor)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(shimmerBrush)
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(
@@ -144,21 +155,21 @@ fun SkeletonFeedPlaceholder(modifier: Modifier = Modifier) {
                             .fillMaxWidth(0.42f)
                             .height(12.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(shimmerColor)
+                            .background(shimmerBrush)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.90f)
                             .height(15.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(shimmerColor)
+                            .background(shimmerBrush)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.72f)
                             .height(13.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(shimmerColor)
+                            .background(shimmerBrush)
                     )
                 }
             }

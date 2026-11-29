@@ -7,6 +7,7 @@ import kg.fs.veylo.rss.data.repository.FeedRepository
 import kg.fs.veylo.rss.data.repository.ProfileRepository
 import kg.fs.veylo.rss.domain.ExploreUserResult
 import kg.fs.veylo.rss.domain.PublicProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -125,43 +126,55 @@ class ExploreController(
         }
         _uiState.update { it.copy(isSearching = true, error = null) }
 
-        when (val result = profileRepository.searchUsers(activeAccountId, trimmedQuery, McpSearchClient.MAX_LIMIT, recordHistory)) {
-            is AppResult.Failure -> {
-                _uiState.update {
-                    it.copy(
-                        isSearching = false,
-                        hasExecutedSearch = true,
-                        error = result.error
-                    )
+        try {
+            when (val result = profileRepository.searchUsers(activeAccountId, trimmedQuery, McpSearchClient.MAX_LIMIT, recordHistory)) {
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isSearching = false,
+                            hasExecutedSearch = true,
+                            error = result.error
+                        )
+                    }
+                }
+                is AppResult.Success -> {
+                    lastExecutedQuery = trimmedQuery
+                    val dtos = result.value
+                    val cachedMap = profileRepository.getCachedProfiles(dtos.map { it.username })
+
+                    val initialRows = dtos.map { dto ->
+                        val normalized = dto.username.lowercase()
+                        ExploreUserResult(
+                            username = dto.username,
+                            displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username,
+                            isFederatedGhost = dto.ghost,
+                            enrichedProfile = cachedMap[normalized],
+                            isLocallyFollowing = normalized in activeFollowedUsernames
+                        )
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            isSearching = false,
+                            hasExecutedSearch = true,
+                            results = initialRows,
+                            error = null
+                        )
+                    }
+
+                    // Progressively enrich visible results without blocking the list
+                    enrichResultsInBackground(initialRows.map { it.username })
                 }
             }
-            is AppResult.Success -> {
-                lastExecutedQuery = trimmedQuery
-                val dtos = result.value
-                val cachedMap = profileRepository.getCachedProfiles(dtos.map { it.username })
-
-                val initialRows = dtos.map { dto ->
-                    val normalized = dto.username.lowercase()
-                    ExploreUserResult(
-                        username = dto.username,
-                        displayName = dto.displayName?.takeIf { it.isNotBlank() } ?: dto.username,
-                        isFederatedGhost = dto.ghost,
-                        enrichedProfile = cachedMap[normalized],
-                        isLocallyFollowing = normalized in activeFollowedUsernames
-                    )
-                }
-
-                _uiState.update {
-                    it.copy(
-                        isSearching = false,
-                        hasExecutedSearch = true,
-                        results = initialRows,
-                        error = null
-                    )
-                }
-
-                // Progressively enrich visible results without blocking the list
-                enrichResultsInBackground(initialRows.map { it.username })
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            _uiState.update {
+                it.copy(
+                    isSearching = false,
+                    hasExecutedSearch = true,
+                    error = AppError.Unknown(t.message)
+                )
             }
         }
     }
@@ -169,28 +182,36 @@ class ExploreController(
     private fun enrichResultsInBackground(usernames: List<String>) {
         if (usernames.isEmpty()) return
         scope.launch {
-            val enriched: List<Pair<String, PublicProfile?>> = usernames.map { uname ->
-                async {
-                    val res = profileRepository.fetchAndCachePublicProfile(uname, forceRefresh = false)
-                    uname.lowercase() to (res as? AppResult.Success)?.value
-                }
-            }.awaitAll()
-
-            val byUsername = enriched.toMap()
-            _uiState.update { state ->
-                state.copy(
-                    results = state.results.map { row ->
-                        val card = byUsername[row.username.lowercase()]
-                        if (card != null) {
-                            row.copy(
-                                displayName = card.displayName,
-                                enrichedProfile = card
-                            )
-                        } else {
-                            row
-                        }
+            try {
+                val enriched: List<Pair<String, PublicProfile?>> = usernames.map { uname ->
+                    async {
+                        val res = runCatching {
+                            profileRepository.fetchAndCachePublicProfile(uname, forceRefresh = false)
+                        }.getOrNull()
+                        uname.lowercase() to (res as? AppResult.Success)?.value
                     }
-                )
+                }.awaitAll()
+
+                val byUsername = enriched.toMap()
+                _uiState.update { state ->
+                    state.copy(
+                        results = state.results.map { row ->
+                            val card = byUsername[row.username.lowercase()]
+                            if (card != null) {
+                                row.copy(
+                                    displayName = card.displayName,
+                                    enrichedProfile = card
+                                )
+                            } else {
+                                row
+                            }
+                        }
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                // Enrichment is best-effort and must never crash Explore
             }
         }
     }
@@ -207,7 +228,13 @@ class ExploreController(
             )
         }
         scope.launch {
-            val res = feedRepository.subscribe(activeAccountId, normalized)
+            val res = try {
+                feedRepository.subscribe(activeAccountId, normalized)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                AppResult.Failure(AppError.Unknown(t.message))
+            }
             _uiState.update { state ->
                 state.copy(
                     results = state.results.map {
@@ -238,11 +265,11 @@ class ExploreController(
     }
 
     fun deleteHistoryQuery(query: String) {
-        scope.launch { profileRepository.deleteSearchHistoryItem(activeAccountId, query) }
+        scope.launch { runCatching { profileRepository.deleteSearchHistoryItem(activeAccountId, query) } }
     }
 
     fun clearAllHistory() {
-        scope.launch { profileRepository.clearSearchHistory(activeAccountId) }
+        scope.launch { runCatching { profileRepository.clearSearchHistory(activeAccountId) } }
     }
 
     fun dismissFollowError() {
