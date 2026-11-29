@@ -74,8 +74,38 @@ class HttpClients {
         baseBuilder(followRedirects = true).build()
     }
 
+    private val githubRedirectGuard = Interceptor { chain ->
+        val request = chain.request()
+        val response = chain.proceed(request)
+        if (response.isRedirect) {
+            val location = response.header("Location")
+            if (location != null) {
+                val resolved = request.url.resolve(location)
+                val host = resolved?.host?.lowercase()
+                val allowed = resolved != null && resolved.isHttps && host != null && (
+                    host in NetworkConfig.ALLOWED_GITHUB_HOSTS ||
+                        host.endsWith(".githubusercontent.com") ||
+                        host.endsWith(".github.com")
+                    )
+                if (!allowed) {
+                    response.close()
+                    throw IOException("Blocked unsafe redirect from ${request.url.host}")
+                }
+            }
+        }
+        response
+    }
+
     val translationClient: OkHttpClient by lazy {
         baseBuilder(followRedirects = false).build()
+    }
+
+    val githubClient: OkHttpClient by lazy {
+        baseBuilder(followRedirects = true)
+            .readTimeout(60L, TimeUnit.SECONDS)
+            .callTimeout(180L, TimeUnit.SECONDS)
+            .addNetworkInterceptor(githubRedirectGuard)
+            .build()
     }
 }
 

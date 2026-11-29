@@ -1,5 +1,6 @@
 package kg.fs.veylo.rss.core.network
 
+import kg.fs.veylo.rss.BuildConfig
 import kg.fs.veylo.rss.domain.AppLanguage
 
 object NetworkConfig {
@@ -52,8 +53,29 @@ object NetworkConfig {
     fun legalConditionsUrl(language: AppLanguage): String =
         "$LEGAL_BASE_URL/conditions/${language.legalCode}/"
 
+    // GitHub direct distribution & obsolete-version policy endpoints (public, zero secrets)
+    const val GITHUB_SOURCE_REPO = "iloveddev/veloy-rss-seus"
+    const val GITHUB_RELEASES_REPO = "iloveddev/veylo-releases"
+    const val GITHUB_LATEST_RELEASE_URL =
+        "https://api.github.com/repos/iloveddev/veylo-releases/releases/latest"
+    const val GITHUB_UNVERSIONED_POLICY_URL =
+        "https://raw.githubusercontent.com/iloveddev/veylo-releases/main/unversioned.json"
+    const val GITHUB_RELEASES_HTML_URL =
+        "https://github.com/iloveddev/veylo-releases/releases"
+    const val SUPPORT_URL = "https://github.com/iloveddev/veylo-releases/releases"
+
+    val ALLOWED_GITHUB_HOSTS = setOf(
+        "api.github.com",
+        "raw.githubusercontent.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "codeload.github.com"
+    )
+
     // Networking safeguards
-    const val USER_AGENT = "Veylo/1.1.0 (Android; IDE Labs; +https://veylo.fs.kg)"
+    val USER_AGENT: String
+        get() = "Veylo/${BuildConfig.VERSION_NAME} (Android; IDE Labs; +https://veylo.fs.kg)"
     const val CONNECT_TIMEOUT_SECONDS = 15L
     const val READ_TIMEOUT_SECONDS = 20L
     const val CALL_TIMEOUT_SECONDS = 30L

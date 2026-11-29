@@ -1,7 +1,6 @@
 package kg.fs.veylo.rss.ui.screens.onboarding
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.ui.components.common.VeyloLogo
 import kg.fs.veylo.rss.ui.theme.GlassSurface
+import kg.fs.veylo.rss.ui.theme.LiquidGlassBackdrop
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 import kg.fs.veylo.rss.ui.theme.seusPopInEntrance
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,11 +67,7 @@ fun OnboardingScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(scheme.background)
-    ) {
+    LiquidGlassBackdrop(modifier = modifier.fillMaxSize()) {
         SeusTopProgressBar(
             visible = isAuthInProgress,
             modifier = Modifier
@@ -95,7 +92,17 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                VeyloLogo(size = 72.dp)
+                Box(
+                    modifier = Modifier
+                        .size(92.dp)
+                        .liquidGlass(
+                            shape = RoundedCornerShape(28.dp),
+                            elevated = true
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VeyloLogo(size = 64.dp)
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.app_name),
@@ -122,7 +129,8 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .seusPopInEntrance(),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(26.dp),
+                elevated = true,
                 contentPadding = PaddingValues(0.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -130,17 +138,26 @@ fun OnboardingScreen(
                         icon = Icons.Rounded.Public,
                         text = stringResource(R.string.onboarding_bullet_public)
                     )
-                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant.copy(alpha = 0.45f)
+                    )
                     OnboardingBullet(
                         icon = Icons.Rounded.RssFeed,
                         text = stringResource(R.string.onboarding_bullet_local)
                     )
-                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant.copy(alpha = 0.45f)
+                    )
                     OnboardingBullet(
                         icon = Icons.Rounded.Visibility,
                         text = stringResource(R.string.onboarding_bullet_readonly)
                     )
-                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = scheme.outlineVariant.copy(alpha = 0.45f)
+                    )
                     OnboardingBullet(
                         icon = Icons.Rounded.Lock,
                         text = stringResource(R.string.onboarding_bullet_optional)
@@ -167,8 +184,9 @@ fun OnboardingScreen(
                 if (isAuthInProgress) {
                     GlassSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(12.dp)
+                        shape = RoundedCornerShape(22.dp),
+                        elevated = true,
+                        contentPadding = PaddingValues(14.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
@@ -182,7 +200,7 @@ fun OnboardingScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = onOpenAppLinkSettings,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     border = BorderStroke(1.dp, scheme.outlineVariant),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.weight(1f)
@@ -195,7 +213,7 @@ fun OnboardingScreen(
                                 }
                                 OutlinedButton(
                                     onClick = onPasteCallbackUrl,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     border = BorderStroke(1.dp, scheme.outlineVariant),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.weight(1f)
@@ -214,10 +232,10 @@ fun OnboardingScreen(
                 Button(
                     onClick = onContinueWithSeus,
                     enabled = !isAuthInProgress,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
                 ) {
                     if (isAuthInProgress) {
                         CircularProgressIndicator(
@@ -238,26 +256,31 @@ fun OnboardingScreen(
                     }
                 }
 
-                OutlinedButton(
-                    onClick = onContinueAsGuest,
-                    enabled = !isAuthInProgress,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(50.dp)
+                        .liquidGlass(shape = RoundedCornerShape(18.dp))
                 ) {
-                    Icon(
-                        Icons.Rounded.PersonOutline,
-                        contentDescription = null,
-                        tint = scheme.onSurface,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.onboarding_continue_guest),
-                        color = scheme.onSurface
-                    )
+                    OutlinedButton(
+                        onClick = onContinueAsGuest,
+                        enabled = !isAuthInProgress,
+                        shape = RoundedCornerShape(18.dp),
+                        border = null,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            Icons.Rounded.PersonOutline,
+                            contentDescription = null,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_continue_guest),
+                            color = scheme.onSurface
+                        )
+                    }
                 }
 
                 FlowRow(
@@ -309,22 +332,28 @@ private fun OnboardingBullet(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = scheme.onSurfaceVariant,
+        Box(
             modifier = Modifier
-                .padding(top = 2.dp)
-                .size(18.dp)
-        )
+                .size(28.dp)
+                .liquidGlass(shape = RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = scheme.onSurface,
+                modifier = Modifier.size(16.dp)
+            )
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurface
+            color = scheme.onSurface,
+            modifier = Modifier.padding(top = 3.dp)
         )
     }
 }

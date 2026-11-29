@@ -1,0 +1,135 @@
+VEYLO | UPDATE SYSTEM & VERSION CONTROL
+
+Implementa un sistema completo de gestión de versiones, actualizaciones y control de versiones obsoletas para la aplicación Android Veylo.
+
+1. INFORMACIÓN DEL PROYECTO
+Aplicación: Veylo.
+Package name: kg.fs.veylo.rss.
+Código fuente: iloveddev/veloy-rss-seus.
+Repositorio de distribución: iloveddev/veylo-releases.
+Última versión: https://api.github.com/repos/iloveddev/veylo-releases/releases/latest
+Versiones obsoletas: https://raw.githubusercontent.com/iloveddev/veylo-releases/main/unversioned.json
+Historial: https://github.com/iloveddev/veylo-releases/releases
+Utilizar directamente GitHub, sin Firebase, servidores intermediarios ni credenciales privadas dentro de la APK.
+
+2. INCREMENTO OBLIGATORIO DE VERSIONES
+Actualmente varias APK diferentes siguen apareciendo como 1.1.0 en Android. Corrige este comportamiento. Cada nueva APK que generes y me entregues deberá incrementar el último componente numérico del versionName en 1 y el versionCode en 1.
+Ejemplo: 1.1.0 → 1.1.1 → 1.1.2 → 1.1.3 → 1.1.4, y así sucesivamente.
+- Modificar los valores reales de versionName y versionCode en Gradle.
+- Incrementar independientemente del tamaño de los cambios, incluso iconos, textos, betas, pruebas y correcciones menores.
+- Nunca reutilizar numeración anterior, reducir versionCode ni reiniciar el contador.
+- No limitarse a renombrar el archivo APK.
+- Automatizar y persistir el incremento.
+- Verificar los metadatos de la APK después de compilar.
+La versión debe aparecer correctamente en Ajustes de Android → Aplicaciones → Veylo → Información de la aplicación. Documentar esta política permanentemente en el repositorio.
+
+3. COMPROBACIÓN AUTOMÁTICA AL INICIAR
+Cada vez que el usuario abra Veylo, comprobar versiones en segundo plano respetando la caché.
+1. Obtener versionName y versionCode reales mediante PackageManager.
+2. Consultar la última Release estable de GitHub.
+3. Consultar unversioned.json.
+4. Comparar la versión instalada con la última disponible.
+5. Comprobar si está declarada obsoleta o bloqueada.
+6. Determinar qué interfaz mostrar.
+Comparar numéricamente, no alfabéticamente: 1.1.10 es superior a 1.1.9. Admitir etiquetas con y sin prefijo v.
+
+4. DETECCIÓN DE NUEVAS VERSIONES
+Consultar https://api.github.com/repos/iloveddev/veylo-releases/releases/latest
+Extraer tag_name, name, body, published_at, assets, browser_download_url, size y digest cuando esté disponible.
+Si la versión publicada es superior, mostrar actualización disponible. Si son iguales, continuar normalmente. Si la instalada es superior, no solicitar actualización ni instalar una anterior. Ignorar borradores y Releases preliminares.
+
+5. CONTROL DE VERSIONES OBSOLETAS
+Consultar https://raw.githubusercontent.com/iloveddev/veylo-releases/main/unversioned.json
+Estructura actual:
+{
+  "schema_version": 1,
+  "minimum_version_code": 1,
+  "disabled_versions": []
+}
+Ejemplo con versiones bloqueadas:
+{
+  "schema_version": 1,
+  "minimum_version_code": 5,
+  "disabled_versions": [
+    {"version": "1.1.0", "version_code": 3, "reason": "Esta versión ya no recibe soporte."}
+  ]
+}
+Los valores numéricos son ejemplos, no codificarlos permanentemente.
+- Comparar versionCode instalado con minimum_version_code.
+- Revisar todos los elementos de disabled_versions.
+- Detectar coincidencias mediante version o version_code.
+- Mostrar reason.
+- Actualizar remotamente sin recompilar.
+Si la versión es inferior al mínimo o está explícitamente deshabilitada, mostrar actualización obligatoria. Esta política tiene prioridad sobre actualizaciones opcionales.
+
+6. ESTADOS DE LA APLICACIÓN
+A. Actualizada: coincide con la última Release y no está bloqueada. Acceso normal sin ventanas innecesarias.
+B. Actualización disponible: existe versión superior y la instalada está permitida. Mostrar nueva versión, novedades, Actualizar ahora y Más tarde. Permitir continuar.
+C. Versión obsoleta: está en disabled_versions o por debajo del mínimo. Mostrar pantalla obligatoria con título «Esta versión ya no es compatible», versión instalada, última disponible, motivo, Actualizar ahora, Reintentar y acceso a soporte. No mostrar Más tarde cuando exista actualización compatible. Conservar datos locales y permitir exportarlos. Si no existe APK compatible que resuelva el bloqueo, informar y evitar dejar al usuario atrapado permanentemente.
+D. Versión de desarrollo: instalada superior a publicada y no bloqueada. Acceso normal.
+E. Error de conexión: utilizar última configuración válida, no interpretar errores como obsolescencia, no bloquear por errores de red y permitir reintentar.
+
+7. DISEÑO DE LA INTERFAZ
+NO utilizar Material You 3 ni estética predeterminada de Material Design 3. No utilizar colores dinámicos de Android. Crear componentes personalizados en Jetpack Compose manteniendo identidad de Veylo.
+- Diseño moderno, minimalista y premium, inspirado en Shadcn UI y Threads.
+- Negro mate en modo oscuro y blanco limpio en modo claro.
+- Bordes finos, tipografía moderna, iconos Lucide o equivalentes vectoriales.
+- Botones personalizados, animaciones suaves, espaciado equilibrado y transiciones fluidas.
+- Glassmorphism discreto únicamente donde resulte apropiado.
+Evitar diálogos genéricos, botones excesivamente redondeados y colores derivados del fondo de pantalla. Mantener interfaz principal existente; no rediseñar secciones ajenas a actualizaciones.
+
+8. DESCARGA E INSTALACIÓN
+Al pulsar Actualizar ahora:
+1. Identificar APK compatible entre assets de GitHub Releases.
+2. Descargar directamente desde GitHub.
+3. Mostrar interfaz personalizada de descarga.
+4. Mostrar porcentaje, progreso y tamaño descargado.
+5. Permitir cancelar o reintentar.
+6. Verificar SHA-256 cuando esté disponible.
+7. Verificar package name.
+8. Comprobar versionCode superior al instalado.
+9. Verificar certificado de firma.
+10. Comprobar que la versión descargada no esté bloqueada.
+11. Abrir instalador nativo de Android.
+12. Respetar confirmación del usuario.
+Solicitar autorización para instalar aplicaciones externas únicamente cuando sea necesario. No instalar silenciosamente ni eludir protecciones de Android.
+Conservar cuentas, sesiones OAuth, preferencias, publicaciones guardadas, bases de datos locales, configuraciones y datos del usuario. Nunca exigir desinstalar Veylo para instalar una actualización compatible.
+
+9. APARTADO DE ACTUALIZACIONES
+Añadir sección personalizada «Actualizaciones» dentro de ajustes existentes. Mostrar versión instalada, versionCode instalado, última versión publicada, estado de soporte, estado de actualización, fecha de última comprobación, botón Buscar actualizaciones, botón Historial de versiones e interruptor de comprobaciones automáticas opcionales.
+El interruptor no debe desactivar la comprobación de versiones obsoletas.
+Estados visuales: Actualizada, Actualización disponible, Versión obsoleta, Versión de desarrollo, Sin conexión.
+
+10. CACHÉ Y RENDIMIENTO
+- Comprobaciones asíncronas, sin bloquear arranque.
+- Caché de 15 minutos.
+- Comprobar al regresar al primer plano cuando expire la caché.
+- Permitir comprobaciones manuales.
+- Evitar solicitudes duplicadas.
+- Utilizar ETag y solicitudes condicionales cuando sea posible.
+- Respetar límites de GitHub.
+- Almacenar última respuesta válida.
+- Validar estructura JSON antes de aplicar políticas.
+Un JSON inválido, incompleto o inaccesible nunca debe provocar bloqueo accidental.
+
+11. PUBLICACIÓN EN GITHUB
+Nombrar cada APK con su versión real: Veylo-v1.1.1.apk, Veylo-v1.1.2.apk, Veylo-v1.1.3.apk, etc.
+Cuando se autorice publicación:
+- Crear Release en iloveddev/veylo-releases.
+- Etiqueta correspondiente a versión real.
+- Adjuntar APK, changelog y SHA-256.
+- No sobrescribir Releases anteriores.
+- No publicar pruebas sin autorización.
+- Comprobar coincidencia de etiqueta con metadatos reales.
+No modificar automáticamente unversioned.json al publicar una nueva versión. Declarar versiones obsoletas es una decisión administrativa independiente.
+
+12. RESTRICCIONES GENERALES
+Sin Material You 3, estética predeterminada de Material Design 3, Firebase, Guardian, inteligencia artificial ni credenciales privadas en la APK. Sin modificaciones innecesarias de OAuth o RSS, cambios en API de S.EUS, package name o certificado de firma original. Mantener Kotlin, Jetpack Compose, todos los idiomas existentes e identidad visual de Veylo.
+
+13. PRUEBAS OBLIGATORIAS
+Comprobar aplicación actualizada, actualización opcional, versión explícitamente bloqueada, versión inferior al mínimo, instalada superior a publicada, comparación 1.1.9 frente a 1.1.10, GitHub inaccesible, JSON inválido, Release sin APK, descarga cancelada, APK con firma incompatible, conservación de datos e incremento real de versionName y versionCode.
+
+14. ENTREGA FINAL
+No limitarse a explicar. Examinar proyecto existente, implementar todas las funcionalidades, ejecutar pruebas y compilar nueva APK. Si la versión actual sigue siendo 1.1.0, la siguiente debe ser realmente 1.1.1.
+Entregar APK compilada, versionName anterior y nuevo, versionCode anterior y nuevo, archivos modificados, changelog, resultados de pruebas, estado de compilación y limitaciones encontradas.
+Mantener permanentemente esta política en todas las futuras compilaciones de Veylo.

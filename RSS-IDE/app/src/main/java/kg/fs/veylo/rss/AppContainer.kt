@@ -22,6 +22,11 @@ import kg.fs.veylo.rss.data.repository.FeedRepository
 import kg.fs.veylo.rss.data.repository.ProfileRepository
 import kg.fs.veylo.rss.notifications.RssNotificationManager
 import kg.fs.veylo.rss.sync.SyncScheduler
+import kg.fs.veylo.rss.update.data.ApkVerifierAndInstaller
+import kg.fs.veylo.rss.update.data.GitHubUpdateClient
+import kg.fs.veylo.rss.update.data.LocalDataExporter
+import kg.fs.veylo.rss.update.data.UpdateCacheStore
+import kg.fs.veylo.rss.update.data.UpdateRepository
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -70,6 +75,20 @@ class AppContainer(context: Context) {
         settingsDataStore = settingsDataStore,
         profileRepository = profileRepository,
         feedRepository = feedRepository
+    )
+
+    val updateCacheStore = UpdateCacheStore(appContext)
+    val gitHubUpdateClient = GitHubUpdateClient(httpClients.githubClient)
+    val apkVerifierAndInstaller = ApkVerifierAndInstaller(appContext)
+    val localDataExporter = LocalDataExporter(
+        context = appContext,
+        database = database,
+        settingsDataStore = settingsDataStore
+    )
+    val updateRepository = UpdateRepository(
+        client = gitHubUpdateClient,
+        cacheStore = updateCacheStore,
+        verifierAndInstaller = apkVerifierAndInstaller
     )
 
     val imageLoader: ImageLoader by lazy {

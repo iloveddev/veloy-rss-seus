@@ -19,14 +19,12 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.core.utils.AppError
+import kg.fs.veylo.rss.ui.theme.GlassSurface
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 import kg.fs.veylo.rss.ui.theme.seusPopInEntrance
 
 @Composable
@@ -53,16 +54,14 @@ fun OfflineStatusBanner(
 ) {
     val scheme = MaterialTheme.colorScheme
     AnimatedVisibility(visible = !isOnline, modifier = modifier) {
-        Surface(
+        GlassSurface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = scheme.surfaceContainer,
-            border = BorderStroke(1.dp, scheme.outlineVariant)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -94,65 +93,70 @@ fun EmptyOrErrorState(
     onSecondaryAction: (() -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(
+    GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .seusPopInEntrance()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+            .seusPopInEntrance(),
+        shape = RoundedCornerShape(26.dp),
+        elevated = true,
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = scheme.surfaceContainer,
-            border = BorderStroke(1.dp, scheme.outlineVariant),
-            modifier = Modifier.size(52.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .liquidGlass(shape = RoundedCornerShape(18.dp), elevated = true),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = scheme.onSurface,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = scheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() }
-        )
-        if (body.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
-        }
-        if (primaryActionLabel != null && onPrimaryAction != null) {
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = onPrimaryAction,
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Text(primaryActionLabel)
+            if (body.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
-        }
-        if (secondaryActionLabel != null && onSecondaryAction != null) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onSecondaryAction,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, scheme.outlineVariant),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Text(secondaryActionLabel, color = scheme.onSurface)
+            if (primaryActionLabel != null && onPrimaryAction != null) {
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = onPrimaryAction,
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                ) {
+                    Text(primaryActionLabel)
+                }
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onSecondaryAction,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                ) {
+                    Text(secondaryActionLabel, color = scheme.onSurface)
+                }
             }
         }
     }
@@ -165,13 +169,14 @@ fun InlineErrorBanner(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = scheme.errorContainer.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.45f))
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .liquidGlass(
+                shape = RoundedCornerShape(16.dp),
+                tintOverride = scheme.errorContainer
+            )
     ) {
         Row(
             modifier = Modifier
@@ -214,10 +219,8 @@ fun ManualSubscriptionDialog(
     var input by remember { mutableStateOf("") }
     val scheme = MaterialTheme.colorScheme
 
-    AlertDialog(
+    LiquidGlassDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        shape = RoundedCornerShape(12.dp),
-        containerColor = scheme.surfaceContainer,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.RssFeed,
@@ -240,7 +243,7 @@ fun ManualSubscriptionDialog(
                     onValueChange = { input = it },
                     enabled = !isLoading,
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     label = { Text(stringResource(R.string.manual_sub_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -269,7 +272,7 @@ fun ManualSubscriptionDialog(
             Button(
                 onClick = { onSubmit(input) },
                 enabled = !isLoading && input.isNotBlank(),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text(stringResource(R.string.manual_sub_submit))
             }
@@ -288,10 +291,8 @@ fun NotificationPermissionRationaleDialog(
     onDismiss: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    AlertDialog(
+    LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(12.dp),
-        containerColor = scheme.surfaceContainer,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.NotificationsActive,
@@ -308,7 +309,7 @@ fun NotificationPermissionRationaleDialog(
             )
         },
         confirmButton = {
-            Button(onClick = onAllow, shape = RoundedCornerShape(8.dp)) {
+            Button(onClick = onAllow, shape = RoundedCornerShape(14.dp)) {
                 Text(stringResource(R.string.notifications_permission_allow))
             }
         },
@@ -329,10 +330,8 @@ fun PasteOAuthCallbackDialog(
     var invalidFormat by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
 
-    AlertDialog(
+    LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(10.dp),
-        containerColor = scheme.surfaceContainer,
         title = { Text(stringResource(R.string.auth_paste_callback_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -349,7 +348,7 @@ fun PasteOAuthCallbackDialog(
                     },
                     singleLine = false,
                     maxLines = 4,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     placeholder = { Text(stringResource(R.string.auth_paste_callback_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -373,7 +372,7 @@ fun PasteOAuthCallbackDialog(
                     }
                 },
                 enabled = input.isNotBlank(),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text(stringResource(R.string.action_confirm))
             }

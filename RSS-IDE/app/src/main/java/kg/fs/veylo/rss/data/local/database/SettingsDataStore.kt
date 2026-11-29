@@ -66,7 +66,7 @@ class SettingsDataStore(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             dynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: false,
             glassEnabled = prefs[Keys.GLASS_ENABLED] ?: true,
-            glassIntensity = prefs[Keys.GLASS_INTENSITY]?.let { runCatching { GlassIntensity.valueOf(it) }.getOrNull() } ?: GlassIntensity.MEDIUM,
+            glassIntensity = prefs[Keys.GLASS_INTENSITY]?.let { runCatching { GlassIntensity.valueOf(it) }.getOrNull() } ?: GlassIntensity.HIGH,
             reducedAnimations = prefs[Keys.REDUCED_ANIMATIONS] ?: false,
             performanceMode = prefs[Keys.PERFORMANCE_MODE] ?: false,
             textSizePreset = prefs[Keys.TEXT_SIZE_PRESET]?.let { runCatching { TextSizePreset.valueOf(it) }.getOrNull() } ?: TextSizePreset.DEFAULT,

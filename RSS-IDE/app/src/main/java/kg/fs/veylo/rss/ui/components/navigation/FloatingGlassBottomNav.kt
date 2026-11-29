@@ -2,7 +2,11 @@ package kg.fs.veylo.rss.ui.components.navigation
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
@@ -49,6 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -64,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import kg.fs.veylo.rss.R
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusMotion
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 enum class PrimaryDestination(
     val route: String,
@@ -126,13 +135,6 @@ fun FloatingGlassBottomNav(
     val glass = LocalGlassConfig.current
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-
-    val barBackground = if (glass.enabled) {
-        scheme.surfaceContainerLowest.copy(alpha = if (glass.isDark) 0.94f else 0.96f)
-    } else {
-        scheme.surfaceContainerLowest
-    }
-
     val transitionDuration = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW
 
     AnimatedVisibility(
@@ -147,92 +149,224 @@ fun FloatingGlassBottomNav(
             animationSpec = tween(durationMillis = transitionDuration, easing = SeusMotion.EaseOutExpo)
         ) + fadeOut(tween(durationMillis = transitionDuration))
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(barBackground)
-                .navigationBarsPadding()
-        ) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = scheme.outlineVariant
-            )
+        val destinations = PrimaryDestination.entries
+        val selectedIndex = destinations.indexOf(selectedDestination).coerceAtLeast(0)
 
-            val destinations = PrimaryDestination.entries
-            val selectedIndex = destinations.indexOf(selectedDestination).coerceAtLeast(0)
-
-            BoxWithConstraints(
+        if (glass.enabled) {
+            // iOS 26 Floating Liquid Glass Capsule Dock + sliding refractive glass lens
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
-            ) {
-                val itemWidth = maxWidth / destinations.size
-                val indicatorOffset by animateDpAsState(
-                    targetValue = itemWidth * selectedIndex,
-                    animationSpec = tween(
-                        durationMillis = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
-                        easing = SeusMotion.EaseOutExpo
-                    ),
-                    label = "navUnderlineOffset"
-                )
-
-                // Crisp minimalist top active bar indicator
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(itemWidth)
-                        .height(2.dp)
-                        .padding(horizontal = 20.dp)
-                        .background(scheme.onSurface)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    destinations.forEach { dest ->
-                        val isSelected = dest == selectedDestination
-                        val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
-                            label = "navItemColor"
-                        )
-                        val label = stringResource(dest.labelRes)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .semantics { selected = isSelected }
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Tab
-                                ) {
-                                    if (!isSelected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    onSelect(dest)
-                                },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
-                                contentDescription = label,
-                                tint = contentColor,
-                                modifier = Modifier.size(20.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                scheme.background.copy(alpha = if (glass.isDark) 0.42f else 0.34f)
                             )
-                            if (showLabels) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                    ),
-                                    color = contentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                        )
+                    )
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .liquidGlass(
+                            shape = RoundedCornerShape(32.dp),
+                            elevated = true
+                        )
+                        .padding(horizontal = 5.dp, vertical = 5.dp)
+                ) {
+                    val itemWidth = maxWidth / destinations.size
+                    val lensOffset by animateDpAsState(
+                        targetValue = itemWidth * selectedIndex,
+                        animationSpec = if (glass.reducedAnimations) {
+                            snap()
+                        } else {
+                            spring(
+                                dampingRatio = 0.72f,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        },
+                        label = "liquidGlassLensOffset"
+                    )
+
+                    val lensTint = if (glass.isDark) {
+                        Color(0xFF334155)
+                    } else {
+                        Color(0xFFFFFFFF)
+                    }
+
+                    // Sliding Liquid Glass Lens Pill behind active tab
+                    Box(
+                        modifier = Modifier
+                            .offset(x = lensOffset)
+                            .width(itemWidth)
+                            .fillMaxHeight()
+                            .liquidGlass(
+                                shape = RoundedCornerShape(27.dp),
+                                elevated = true,
+                                tintOverride = lensTint,
+                                isSelected = true
+                            )
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        destinations.forEach { dest ->
+                            val isSelected = dest == selectedDestination
+                            val contentColor by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    scheme.onSurface
+                                } else {
+                                    scheme.onSurface.copy(alpha = if (glass.isDark) 0.68f else 0.62f)
+                                },
+                                label = "navItemColor"
+                            )
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (isSelected && !glass.reducedAnimations) 1.08f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = 0.65f,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "navIconScale"
+                            )
+                            val label = stringResource(dest.labelRes)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .semantics { selected = isSelected }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Tab
+                                    ) {
+                                        if (!isSelected) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        onSelect(dest)
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = label,
+                                    tint = contentColor,
+                                    modifier = Modifier
+                                        .size(21.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
                                 )
+                                if (showLabels) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = contentColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // Solid fallback when glass is disabled in Settings
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(scheme.surfaceContainerLowest)
+                    .navigationBarsPadding()
+            ) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = scheme.outlineVariant
+                )
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                ) {
+                    val itemWidth = maxWidth / destinations.size
+                    val indicatorOffset by animateDpAsState(
+                        targetValue = itemWidth * selectedIndex,
+                        animationSpec = tween(
+                            durationMillis = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
+                            easing = SeusMotion.EaseOutExpo
+                        ),
+                        label = "navUnderlineOffset"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorOffset)
+                            .width(itemWidth)
+                            .height(2.dp)
+                            .padding(horizontal = 20.dp)
+                            .background(scheme.onSurface)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        destinations.forEach { dest ->
+                            val isSelected = dest == selectedDestination
+                            val contentColor by animateColorAsState(
+                                targetValue = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
+                                label = "navItemColor"
+                            )
+                            val label = stringResource(dest.labelRes)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .semantics { selected = isSelected }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Tab
+                                    ) {
+                                        if (!isSelected) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        onSelect(dest)
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = label,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                if (showLabels) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        color = contentColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

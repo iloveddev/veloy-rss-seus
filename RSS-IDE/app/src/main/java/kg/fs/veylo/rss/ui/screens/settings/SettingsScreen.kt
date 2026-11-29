@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +31,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,8 +60,13 @@ import kg.fs.veylo.rss.domain.UserSettings
 import kg.fs.veylo.rss.sync.WorkStateCode
 import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsSnapshot
 import kg.fs.veylo.rss.ui.screens.diagnostics.formatDeliveryStatusLabel
+import kg.fs.veylo.rss.ui.theme.GlassPill
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.update.domain.UpdateEvaluation
+import kg.fs.veylo.rss.update.ui.UpdatesSettingsSection
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,16 +107,22 @@ fun SettingsScreen(
     onImportGuestSubscriptions: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    updateEvaluation: UpdateEvaluation,
+    onCheckForUpdates: () -> Unit,
+    onUpdateNow: () -> Unit,
+    onOpenVersionHistory: () -> Unit,
+    onAutoCheckOptionalUpdatesChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     var showLicensesDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             navigationIcon = {
@@ -153,18 +163,16 @@ fun SettingsScreen(
                     ) {
                         AppLanguage.entries.forEach { lang ->
                             val selected = settings.appLanguage == lang
-                            Surface(
+                            GlassPill(
+                                selected = selected,
                                 onClick = { onAppLanguageChange(lang) },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (selected) scheme.onSurface else scheme.surfaceContainer,
-                                border = BorderStroke(1.dp, if (selected) scheme.onSurface else scheme.outlineVariant)
+                                shape = RoundedCornerShape(16.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
                             ) {
                                 Text(
                                     text = lang.displayLabel,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (selected) scheme.background else scheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             }
                         }
@@ -543,12 +551,23 @@ fun SettingsScreen(
                 }
             }
 
+            // Updates (Veylo Version Control)
+            item {
+                UpdatesSettingsSection(
+                    evaluation = updateEvaluation,
+                    onCheckForUpdates = onCheckForUpdates,
+                    onUpdateNow = onUpdateNow,
+                    onOpenVersionHistory = onOpenVersionHistory,
+                    onAutoCheckOptionalChange = onAutoCheckOptionalUpdatesChange
+                )
+            }
+
             // About, Legal & Diagnostics
             item {
                 val activeLanguage = settings.appLanguage
                 SettingsSectionCard(title = stringResource(R.string.settings_section_about)) {
                     Text(
-                        text = "${stringResource(R.string.app_name)} · ${stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME)}",
+                        text = "${stringResource(R.string.app_name)} · ${stringResource(R.string.settings_about_version, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")}",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
@@ -598,10 +617,8 @@ fun SettingsScreen(
     }
 
     if (showLicensesDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showLicensesDialog = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.settings_about_licenses)) },
             text = {
                 Text(
@@ -618,10 +635,8 @@ fun SettingsScreen(
     }
 
     if (showSignOutDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showSignOutDialog = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_sign_out_title)) },
             text = { Text(stringResource(R.string.profile_sign_out_body)) },
             confirmButton = {
@@ -631,7 +646,7 @@ fun SettingsScreen(
                             showSignOutDialog = false
                             onSignOut(false)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_keep))
@@ -641,7 +656,7 @@ fun SettingsScreen(
                             showSignOutDialog = false
                             onSignOut(true)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
@@ -692,8 +707,9 @@ private fun SettingsSectionCard(
     val scheme = MaterialTheme.colorScheme
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(14.dp)
+        shape = RoundedCornerShape(24.dp),
+        elevated = true,
+        contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -702,7 +718,7 @@ private fun SettingsSectionCard(
                 color = scheme.onSurface,
                 fontWeight = FontWeight.SemiBold
             )
-            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant.copy(alpha = 0.5f))
             Spacer(Modifier.height(2.dp))
             content()
         }

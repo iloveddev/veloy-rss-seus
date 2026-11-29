@@ -25,14 +25,12 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +52,9 @@ import kg.fs.veylo.rss.domain.NotificationItem
 import kg.fs.veylo.rss.ui.components.common.EmptyOrErrorState
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 @Composable
 fun NotificationsScreen(
@@ -72,6 +74,7 @@ fun NotificationsScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     var showClearDialog by remember { mutableStateOf(false) }
 
     val hasBlockingState = !permissionGranted || !appNotificationsEnabled || !postsChannelEnabled || !globalNotificationsEnabled
@@ -79,7 +82,7 @@ fun NotificationsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             navigationIcon = {
@@ -122,13 +125,14 @@ fun NotificationsScreen(
         )
 
         if (hasBlockingState) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = scheme.errorContainer.copy(alpha = 0.35f),
-                border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.45f))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .liquidGlass(
+                        shape = RoundedCornerShape(20.dp),
+                        tintOverride = scheme.errorContainer
+                    )
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -214,7 +218,7 @@ fun NotificationsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp)
             ) {
                 items(
                     items = notifications,
@@ -225,20 +229,20 @@ fun NotificationsScreen(
                         allowNetworkImages = allowNetworkImages,
                         onClick = { onOpenPublication(item) }
                     )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = scheme.outlineVariant
-                    )
+                    if (!glass.enabled) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = scheme.outlineVariant
+                        )
+                    }
                 }
             }
         }
     }
 
     if (showClearDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showClearDialog = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.notifications_clear_history)) },
             text = { Text(stringResource(R.string.notifications_clear_confirm_body)) },
             confirmButton = {
@@ -247,7 +251,7 @@ fun NotificationsScreen(
                         showClearDialog = false
                         onClearHistory()
                     },
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(stringResource(R.string.action_confirm))
                 }
@@ -268,14 +272,30 @@ private fun NotificationHistoryRow(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
+    val glass = LocalGlassConfig.current
+    val rowModifier = if (glass.enabled) {
+        val tintOverride = if (!item.isRead) scheme.tertiaryContainer else null
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .liquidGlass(
+                shape = RoundedCornerShape(20.dp),
+                tintOverride = tintOverride
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .background(
                 if (item.isRead) scheme.background else scheme.surfaceContainerLow
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+
+    Row(
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         UserAvatarWithEffect(

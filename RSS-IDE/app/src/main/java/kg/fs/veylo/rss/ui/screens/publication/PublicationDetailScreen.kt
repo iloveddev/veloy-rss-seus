@@ -34,12 +34,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,10 @@ import kg.fs.veylo.rss.ui.components.common.EmptyOrErrorState
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.components.publication.SanitizedContentRenderer
+import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,6 +73,7 @@ fun PublicationDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
 
     LaunchedEffect(publication?.publicationId) {
         if (publication != null && !publication.isRead) {
@@ -84,7 +89,7 @@ fun PublicationDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             navigationIcon = {
@@ -170,9 +175,19 @@ fun PublicationDetailScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                GlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    elevated = true,
+                    contentPadding = PaddingValues(18.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -281,16 +296,15 @@ fun PublicationDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             publication.categories.forEach { cat ->
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = scheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                Box(
+                                    modifier = Modifier
+                                        .liquidGlass(shape = RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = "#$cat",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = scheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        color = scheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -298,7 +312,7 @@ fun PublicationDetailScreen(
                     }
                 }
 
-                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant.copy(alpha = 0.5f))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -306,10 +320,10 @@ fun PublicationDetailScreen(
                 ) {
                     Button(
                         onClick = { onOpenOriginalUrl(publication.canonicalUrl) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp),
+                            .height(46.dp),
                         contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
                         Icon(
@@ -322,9 +336,9 @@ fun PublicationDetailScreen(
                     }
                     OutlinedButton(
                         onClick = { onShare(publication) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, scheme.outlineVariant),
-                        modifier = Modifier.height(44.dp),
+                        modifier = Modifier.height(46.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Icon(
@@ -333,6 +347,8 @@ fun PublicationDetailScreen(
                             tint = scheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
+                    }
+                }
                     }
                 }
 

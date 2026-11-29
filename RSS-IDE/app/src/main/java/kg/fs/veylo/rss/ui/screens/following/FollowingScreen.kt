@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -63,6 +62,9 @@ import kg.fs.veylo.rss.ui.components.common.OfflineStatusBanner
 import kg.fs.veylo.rss.ui.components.profile.MinimalistMicroBadge
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 @Composable
 fun FollowingScreen(
@@ -81,6 +83,7 @@ fun FollowingScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     val activeSubs = subscriptions.filter { !it.archived }
     val archivedSubs = subscriptions.filter { it.archived }
     var rssUrlDialogTarget by remember { mutableStateOf<SubscriptionItem?>(null) }
@@ -89,7 +92,7 @@ fun FollowingScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             title = {
@@ -114,7 +117,7 @@ fun FollowingScreen(
         if (subscriptions.isEmpty()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.Center
             ) {
                 item {
@@ -133,7 +136,7 @@ fun FollowingScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp)
+                contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp)
             ) {
                 items(
                     items = activeSubs,
@@ -152,10 +155,12 @@ fun FollowingScreen(
                         onCopyRssUrl = { onCopyRssUrl(item.rssUrl) },
                         onRequestUnfollow = { unfollowDialogTarget = item }
                     )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = scheme.outlineVariant
-                    )
+                    if (!glass.enabled) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = scheme.outlineVariant
+                        )
+                    }
                 }
 
                 if (archivedSubs.isNotEmpty()) {
@@ -182,10 +187,12 @@ fun FollowingScreen(
                             onCopyRssUrl = { onCopyRssUrl(item.rssUrl) },
                             onRequestUnfollow = { onUnfollow(item.subscriptionId, false) }
                         )
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = scheme.outlineVariant
-                        )
+                        if (!glass.enabled) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = scheme.outlineVariant
+                            )
+                        }
                     }
                 }
             }
@@ -193,10 +200,8 @@ fun FollowingScreen(
     }
 
     rssUrlDialogTarget?.let { target ->
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { rssUrlDialogTarget = null },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_rss_dialog_title)) },
             text = {
                 Text(
@@ -210,7 +215,7 @@ fun FollowingScreen(
                         onCopyRssUrl(target.rssUrl)
                         rssUrlDialogTarget = null
                     },
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
@@ -226,10 +231,8 @@ fun FollowingScreen(
     }
 
     unfollowDialogTarget?.let { target ->
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { unfollowDialogTarget = null },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_unfollow_title, target.username)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -246,7 +249,7 @@ fun FollowingScreen(
                             onUnfollow(target.subscriptionId, true)
                             unfollowDialogTarget = null
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_archive))
@@ -256,7 +259,7 @@ fun FollowingScreen(
                             onUnfollow(target.subscriptionId, false)
                             unfollowDialogTarget = null
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
@@ -311,11 +314,23 @@ private fun SubscriptionRow(
         stringResource(R.string.following_never_synced)
     }
 
-    Row(
-        modifier = Modifier
+    val glass = LocalGlassConfig.current
+    val rowModifier = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .liquidGlass(shape = RoundedCornerShape(22.dp))
+            .clickable(onClick = onOpenProfile)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenProfile)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+
+    Row(
+        modifier = rowModifier,
         verticalAlignment = Alignment.Top
     ) {
         UserAvatarWithEffect(

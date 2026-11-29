@@ -1,6 +1,5 @@
 package kg.fs.veylo.rss.ui.screens.feed
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,12 +26,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,10 @@ import kg.fs.veylo.rss.ui.components.common.SkeletonFeedPlaceholder
 import kg.fs.veylo.rss.ui.components.common.VeyloLogo
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.components.publication.ThreadsPublicationItem
+import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LiquidGlassBackdrop
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,142 +77,144 @@ fun FeedScreen(
     onToggleTranslation: (FeedPublication) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val glass = LocalGlassConfig.current
     val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(scheme.background)
-    ) {
-        GlassTopAppBar(
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    VeyloLogo(size = 26.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.feed_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            actions = {
-                IconButton(onClick = onOpenNotifications) {
-                    BadgedBox(
-                        badge = {
-                            if (unreadNotificationsCount > 0) {
-                                Badge(
-                                    containerColor = scheme.onSurface,
-                                    contentColor = scheme.background
-                                ) {
-                                    Text(
-                                        text = unreadNotificationsCount.coerceAtMost(99).toString()
-                                    )
+
+    LiquidGlassBackdrop(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (glass.enabled) Color.Transparent else scheme.background)
+        ) {
+            GlassTopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        VeyloLogo(size = 26.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.feed_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenNotifications) {
+                        BadgedBox(
+                            badge = {
+                                if (unreadNotificationsCount > 0) {
+                                    Badge(
+                                        containerColor = scheme.onSurface,
+                                        contentColor = scheme.background
+                                    ) {
+                                        Text(
+                                            text = unreadNotificationsCount.coerceAtMost(99).toString()
+                                        )
+                                    }
                                 }
                             }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Notifications,
+                                contentDescription = stringResource(R.string.action_notifications)
+                            )
                         }
-                    ) {
+                    }
+                    IconButton(onClick = onRefresh, enabled = !isRefreshing) {
                         Icon(
-                            imageVector = Icons.Rounded.Notifications,
-                            contentDescription = stringResource(R.string.action_notifications)
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .clickable { onOpenProfileTab() }
+                    ) {
+                        UserAvatarWithEffect(
+                            avatarUrl = currentAccount?.avatarUrl,
+                            displayName = currentAccount?.displayName ?: "G",
+                            size = 30.dp,
+                            allowNetworkImages = allowNetworkImages
                         )
                     }
                 }
-                IconButton(onClick = onRefresh, enabled = !isRefreshing) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.action_refresh)
-                    )
-                }
-                Box(
+            )
+
+            SeusTopProgressBar(visible = isRefreshing || isInitialLoading)
+
+            OfflineStatusBanner(isOnline = isOnline)
+
+            if (currentAccount == null || currentAccount.isGuest) {
+                GlassSurface(
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .padding(end = 6.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                         .clickable { onOpenProfileTab() }
                 ) {
-                    UserAvatarWithEffect(
-                        avatarUrl = currentAccount?.avatarUrl,
-                        displayName = currentAccount?.displayName ?: "G",
-                        size = 30.dp,
-                        allowNetworkImages = allowNetworkImages
+                    Text(
+                        text = stringResource(R.string.feed_guest_banner),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant
                     )
                 }
             }
-        )
 
-        SeusTopProgressBar(visible = isRefreshing || isInitialLoading)
-
-        OfflineStatusBanner(isOnline = isOnline)
-
-        if (currentAccount == null || currentAccount.isGuest) {
-            Surface(
-                onClick = onOpenProfileTab,
-                shape = RoundedCornerShape(8.dp),
-                color = scheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.feed_guest_banner),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
+            if (!syncErrorMessage.isNullOrBlank()) {
+                InlineErrorBanner(message = syncErrorMessage, onRetry = onRefresh)
             }
-        }
 
-        if (!syncErrorMessage.isNullOrBlank()) {
-            InlineErrorBanner(message = syncErrorMessage, onRetry = onRefresh)
-        }
-
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            when {
-                isInitialLoading && publications.isEmpty() -> {
-                    SkeletonFeedPlaceholder()
-                }
-                publications.isEmpty() -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 96.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        item {
-                            EmptyOrErrorState(
-                                icon = Icons.Rounded.RssFeed,
-                                title = stringResource(R.string.feed_empty_title),
-                                body = stringResource(R.string.feed_empty_body),
-                                primaryActionLabel = stringResource(R.string.feed_explore_users),
-                                onPrimaryAction = onOpenExploreTab,
-                                secondaryActionLabel = stringResource(R.string.action_add_manual),
-                                onSecondaryAction = onOpenManualSubscribe
-                            )
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when {
+                    isInitialLoading && publications.isEmpty() -> {
+                        SkeletonFeedPlaceholder()
+                    }
+                    publications.isEmpty() -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            item {
+                                EmptyOrErrorState(
+                                    icon = Icons.Rounded.RssFeed,
+                                    title = stringResource(R.string.feed_empty_title),
+                                    body = stringResource(R.string.feed_empty_body),
+                                    primaryActionLabel = stringResource(R.string.feed_explore_users),
+                                    onPrimaryAction = onOpenExploreTab,
+                                    secondaryActionLabel = stringResource(R.string.action_add_manual),
+                                    onSecondaryAction = onOpenManualSubscribe
+                                )
+                            }
                         }
                     }
-                }
-                else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 96.dp)
-                    ) {
-                        items(
-                            items = publications,
-                            key = { it.publicationId }
-                        ) { pub ->
-                            ThreadsPublicationItem(
-                                publication = pub,
-                                allowNetworkImages = allowNetworkImages,
-                                translationState = postTranslations[pub.publicationId],
-                                onToggleTranslation = { onToggleTranslation(pub) },
-                                onOpenAuthor = onOpenAuthorProfile,
-                                onOpenDetail = onOpenPublicationDetail,
-                                onOpenOriginal = onOpenOriginalUrl,
-                                onShare = onSharePublication
-                            )
+                    else -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp)
+                        ) {
+                            items(
+                                items = publications,
+                                key = { it.publicationId }
+                            ) { pub ->
+                                ThreadsPublicationItem(
+                                    publication = pub,
+                                    allowNetworkImages = allowNetworkImages,
+                                    translationState = postTranslations[pub.publicationId],
+                                    onToggleTranslation = { onToggleTranslation(pub) },
+                                    onOpenAuthor = onOpenAuthorProfile,
+                                    onOpenDetail = onOpenPublicationDetail,
+                                    onOpenOriginal = onOpenOriginalUrl,
+                                    onShare = onSharePublication
+                                )
+                            }
                         }
                     }
                 }

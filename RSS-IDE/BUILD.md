@@ -12,18 +12,20 @@ A complete CI workflow is already included at `.github/workflows/android-build.y
 1. Checks out repository, installs **JDK 17 (Temurin)** and **Android SDK (API 35)**, validates Gradle Wrapper (`gradle/actions/wrapper-validation`).
 2. Runs unit tests: `./gradlew testDebugUnitTest --stacktrace`
 3. Runs static lint checks (`abortOnError = true`): `./gradlew lintDebug --stacktrace`
-4. Builds installable Debug APK: `./gradlew assembleDebug --stacktrace`
-5. Logs the runner's debug keystore SHA-256 fingerprint (useful for testing `assetlinks.json`).
+4. Verifies `version.properties` and builds installable Debug APK (`./gradlew assembleDebug --stacktrace`), checking APK metadata with `aapt2 dump badging`.
+5. Logs the runner's debug keystore SHA-256 fingerprint (useful for `assetlinks.json`).
 6. Uploads downloadable artifacts:
-   - `rss-ide-debug-apk` -> `app/build/outputs/apk/debug/app-debug.apk`
-   - `rss-ide-reports` -> Unit test HTML/XML reports & `lint-results-debug.html`
-7. *(Optional)* If release keystore secrets are configured, also builds and uploads `rss-ide-release-apk` (`app/build/outputs/apk/release/app-release.apk`).
+   - `Veylo-v<VERSION_NAME>.apk` -> `dist/Veylo-v<VERSION_NAME>.apk` + `.sha256`
+   - `veylo-reports` -> Unit test HTML/XML reports & `lint-results-debug.html`
+7. *(Optional)* If release keystore secrets are configured, also builds and uploads `veylo-release-Veylo-v<VERSION_NAME>.apk`.
+
+> Before producing a new APK build, increment `version.properties` via `./gradlew bumpVersion` or `python3 scripts/bump_version.py` (see `VERSIONING-POLICY.md`).
 
 ### How to Trigger & Download the APK
 1. Initialize a Git repository inside `RSS-IDE/` (so `.github/workflows/android-build.yml` sits at the repository root `.github/workflows/android-build.yml`) and push to `main` or `master` on GitHub.
 2. Open your repository on GitHub → **Actions** tab → select the latest **Android APK Build & Verification** run (or click **Run workflow** manually via `workflow_dispatch`).
-3. Once green, scroll down to **Artifacts** and download **`rss-ide-debug-apk`** (or **`rss-ide-release-apk`**).
-4. Unzip the downloaded artifact to get `app-debug.apk` / `app-release.apk`.
+3. Once green, scroll down to **Artifacts** and download **`Veylo-v<VERSION_NAME>.apk`** (or **`veylo-release-Veylo-v<VERSION_NAME>.apk`**).
+4. Unzip the downloaded artifact to get `Veylo-v<VERSION_NAME>.apk` and its `.sha256` checksum.
 
 ---
 

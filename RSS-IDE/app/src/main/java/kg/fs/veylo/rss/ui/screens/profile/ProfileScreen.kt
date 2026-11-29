@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -94,11 +93,14 @@ import kg.fs.veylo.rss.ui.components.profile.ReputationAndBadgesRow
 import kg.fs.veylo.rss.ui.components.profile.StatsGlassCard
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
 import kg.fs.veylo.rss.ui.components.publication.ThreadsPublicationItem
+import kg.fs.veylo.rss.ui.theme.GlassIconWell
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusMotion
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 @Composable
 fun OwnProfileScreen(
@@ -129,12 +131,13 @@ fun OwnProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     var showSignOutDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             title = {
@@ -161,7 +164,7 @@ fun OwnProfileScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp)
+            contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)
         ) {
             if (account == null || account.isGuest) {
                 item {
@@ -173,28 +176,30 @@ fun OwnProfileScreen(
                     ) {
                         GlassSurface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(20.dp)
+                            shape = RoundedCornerShape(26.dp),
+                            elevated = true,
+                            contentPadding = PaddingValues(22.dp)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = scheme.surfaceContainerHigh,
-                                    border = BorderStroke(1.dp, scheme.outlineVariant),
-                                    modifier = Modifier.size(56.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(60.dp)
+                                        .liquidGlass(
+                                            shape = RoundedCornerShape(18.dp),
+                                            elevated = true
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PersonOutline,
-                                            contentDescription = null,
-                                            tint = scheme.onSurface,
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.PersonOutline,
+                                        contentDescription = null,
+                                        tint = scheme.onSurface,
+                                        modifier = Modifier.size(28.dp)
+                                    )
                                 }
                                 Text(
                                     text = stringResource(R.string.profile_guest_title),
@@ -413,10 +418,8 @@ fun OwnProfileScreen(
     }
 
     if (showSignOutDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showSignOutDialog = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_sign_out_title)) },
             text = { Text(stringResource(R.string.profile_sign_out_body)) },
             confirmButton = {
@@ -426,7 +429,7 @@ fun OwnProfileScreen(
                             showSignOutDialog = false
                             onSignOut(false)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.profile_sign_out_keep))
@@ -436,7 +439,7 @@ fun OwnProfileScreen(
                             showSignOutDialog = false
                             onSignOut(true)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
@@ -482,6 +485,7 @@ fun PublicProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     val profileUrl = "${NetworkConfig.SEUS_ORIGIN}/${username.lowercase()}"
     var showUnfollowDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -490,7 +494,7 @@ fun PublicProfileScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             navigationIcon = {
@@ -643,7 +647,7 @@ fun PublicProfileScreen(
             }
 
             item {
-                val glass = LocalGlassConfig.current
+                val tabGlass = LocalGlassConfig.current
                 val tabs = listOf(
                     stringResource(R.string.profile_stat_posts),
                     stringResource(R.string.profile_tab_overview)
@@ -652,50 +656,95 @@ fun PublicProfileScreen(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .then(
+                            if (tabGlass.enabled) {
+                                Modifier
+                                    .liquidGlass(shape = RoundedCornerShape(20.dp))
+                                    .padding(4.dp)
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
                     val tabWidth = maxWidth / tabs.size
                     val indicatorOffset by animateDpAsState(
                         targetValue = tabWidth * selectedTab,
                         animationSpec = tween(
-                            durationMillis = if (glass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
+                            durationMillis = if (tabGlass.reducedAnimations) 0 else SeusMotion.DURATION_SLOW,
                             easing = SeusMotion.EaseOutExpo
                         ),
                         label = "profileTabOffset"
                     )
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    if (tabGlass.enabled) {
+                        Box(
+                            modifier = Modifier
+                                .offset(x = indicatorOffset)
+                                .width(tabWidth)
+                                .height(40.dp)
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(16.dp),
+                                    elevated = true,
+                                    isSelected = true
+                                )
+                        )
                         Row(modifier = Modifier.fillMaxWidth()) {
                             tabs.forEachIndexed { idx, label ->
                                 val isSelected = selectedTab == idx
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { selectedTab = idx }
-                                        .padding(vertical = 11.dp),
+                                        .height(40.dp)
+                                        .clickable { selectedTab = idx },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         ),
                                         color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant
                                     )
                                 }
                             }
                         }
-                        Box(
-                            modifier = Modifier
-                                .offset(x = indicatorOffset)
-                                .width(tabWidth)
-                                .height(2.5.dp)
-                                .padding(horizontal = 24.dp)
-                                .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                                .background(scheme.onSurface)
-                        )
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                tabs.forEachIndexed { idx, label ->
+                                    val isSelected = selectedTab == idx
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { selectedTab = idx }
+                                            .padding(vertical = 11.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                            ),
+                                            color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = indicatorOffset)
+                                    .width(tabWidth)
+                                    .height(2.5.dp)
+                                    .padding(horizontal = 24.dp)
+                                    .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                                    .background(scheme.onSurface)
+                            )
+                        }
                     }
                 }
-                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                if (!tabGlass.enabled) {
+                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                }
             }
 
             if (selectedTab == 0) {
@@ -764,10 +813,8 @@ fun PublicProfileScreen(
     }
 
     if (showUnfollowDialog && subscription != null) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showUnfollowDialog = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.following_unfollow_title, username)) },
             text = { Text(stringResource(R.string.following_unfollow_body, username)) },
             confirmButton = {
@@ -777,7 +824,7 @@ fun PublicProfileScreen(
                             showUnfollowDialog = false
                             onUnfollow(subscription.subscriptionId, true)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.following_unfollow_archive))
@@ -787,7 +834,7 @@ fun PublicProfileScreen(
                             showUnfollowDialog = false
                             onUnfollow(subscription.subscriptionId, false)
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error),
                         modifier = Modifier.fillMaxWidth()
@@ -813,22 +860,17 @@ private fun BorderedCompactIconButton(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
+    GlassIconWell(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = scheme.surfaceContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = Modifier.size(36.dp)
+        size = 38.dp,
+        shape = RoundedCornerShape(14.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(17.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -968,16 +1010,15 @@ private fun ProfileHeaderBannerAndIdentity(
                         )
                     }
                     if (!accountType.isNullOrBlank() && accountType != "standard") {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = scheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, scheme.outlineVariant)
+                        Box(
+                            modifier = Modifier
+                                .liquidGlass(shape = RoundedCornerShape(999.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = accountType,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                color = scheme.onSurfaceVariant
                             )
                         }
                     }
@@ -1064,16 +1105,15 @@ private fun ProfileHeaderBannerAndIdentity(
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             managedBoards.forEach { board ->
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = scheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                Box(
+                                    modifier = Modifier
+                                        .liquidGlass(shape = RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
                                     Text(
                                         text = board,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = scheme.onSurface,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        color = scheme.onSurface
                                     )
                                 }
                             }
@@ -1091,16 +1131,15 @@ private fun ProfileHeaderBannerAndIdentity(
                                 modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             managedTopics.forEach { topic ->
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = scheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                Box(
+                                    modifier = Modifier
+                                        .liquidGlass(shape = RoundedCornerShape(999.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
                                 ) {
                                     Text(
                                         text = topic,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = scheme.onSurface,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        color = scheme.onSurface
                                     )
                                 }
                             }

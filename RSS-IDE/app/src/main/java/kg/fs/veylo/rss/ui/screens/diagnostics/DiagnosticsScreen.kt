@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import kg.fs.veylo.rss.core.utils.DateTimeUtils
 import kg.fs.veylo.rss.sync.WorkStateCode
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.GlassTopAppBar
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
 
 enum class ApiDiagStatus {
@@ -96,6 +98,7 @@ fun DiagnosticsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     var appLinkState by remember { mutableStateOf(resolveAppLinkState(context)) }
 
     DisposableEffect(lifecycleOwner) {
@@ -142,7 +145,7 @@ fun DiagnosticsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
     ) {
         GlassTopAppBar(
             navigationIcon = {
@@ -182,8 +185,9 @@ fun DiagnosticsScreen(
             item {
                 GlassSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(14.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         DiagnosticRow(

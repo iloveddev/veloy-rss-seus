@@ -23,6 +23,18 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val versionPropsFile = rootProject.file("version.properties")
+val versionProps = Properties().apply {
+    require(versionPropsFile.exists()) {
+        "Missing version.properties at ${versionPropsFile.absolutePath}"
+    }
+    versionPropsFile.inputStream().use { load(it) }
+}
+val configuredVersionCode = versionProps.getProperty("VERSION_CODE")?.trim()?.toIntOrNull()
+    ?: error("Invalid or missing VERSION_CODE in version.properties")
+val configuredVersionName = versionProps.getProperty("VERSION_NAME")?.trim()?.takeIf { it.isNotEmpty() }
+    ?: error("Invalid or missing VERSION_NAME in version.properties")
+
 android {
     namespace = "kg.fs.veylo.rss"
     compileSdk = 35
@@ -31,8 +43,8 @@ android {
         applicationId = "kg.fs.veylo.rss"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = configuredVersionCode
+        versionName = configuredVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -171,3 +183,44 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.work.testing)
 }
+
+tasks.register("printVersion") {
+    group = "versioning"
+    description = "Prints current persisted Veylo versionName, versionCode, and APK filename."
+    doLast {
+        println("VERSION_CODE=$configuredVersionCode")
+        println("VERSION_NAME=$configuredVersionName")
+        println("APK_NAME=Veylo-v$configuredVersionName.apk")
+    }
+}
+
+tasks.register("bumpVersion") {
+    group = "versioning"
+    description = "Increments VERSION_CODE and last numeric segment of VERSION_NAME by +1 in version.properties."
+    doLast {
+        val currentProps = Properties().apply {
+            versionPropsFile.inputStream().use { load(it) }
+        }
+        val oldCode = currentProps.getProperty("VERSION_CODE")?.trim()?.toIntOrNull()
+            ?: error("Missing VERSION_CODE")
+        val oldName = currentProps.getProperty("VERSION_NAME")?.trim()
+            ?: error("Missing VERSION_NAME")
+        val segments = oldName.removePrefix("v").removePrefix("V").split(".")
+        require(segments.isNotEmpty() && segments.all { it.all(Char::isDigit) && it.isNotEmpty() }) {
+            "Unsupported VERSION_NAME format: $oldName"
+        }
+        val newCode = oldCode + 1
+        val updatedSegments = segments.dropLast(1) + (segments.last().toInt() + 1).toString()
+        val newName = updatedSegments.joinToString(".")
+        val updatedText = versionPropsFile.readText().lines().joinToString("\n") { line ->
+            when {
+                line.startsWith("VERSION_CODE=") -> "VERSION_CODE=$newCode"
+                line.startsWith("VERSION_NAME=") -> "VERSION_NAME=$newName"
+                else -> line
+            }
+        }
+        versionPropsFile.writeText(updatedText.trimEnd() + "\n")
+        println("Bumped Veylo version: $oldName ($oldCode) -> $newName ($newCode)")
+    }
+}
+

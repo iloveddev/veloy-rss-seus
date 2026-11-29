@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,7 +70,14 @@ import kg.fs.veylo.rss.ui.screens.profile.OwnProfileScreen
 import kg.fs.veylo.rss.ui.screens.profile.PublicProfileScreen
 import kg.fs.veylo.rss.ui.screens.publication.PublicationDetailScreen
 import kg.fs.veylo.rss.ui.screens.settings.SettingsScreen
+import kg.fs.veylo.rss.ui.theme.LiquidGlassBackdrop
+import kg.fs.veylo.rss.ui.theme.LiquidGlassDialog
 import kg.fs.veylo.rss.ui.theme.SeusMotion
+import kg.fs.veylo.rss.update.domain.ApkDownloadPhase
+import kg.fs.veylo.rss.update.domain.UpdateStatus
+import kg.fs.veylo.rss.update.ui.ApkDownloadModal
+import kg.fs.veylo.rss.update.ui.ObsoleteVersionFullScreenGate
+import kg.fs.veylo.rss.update.ui.OptionalUpdateModal
 
 @Composable
 fun RssIdeRoot(
@@ -108,6 +115,8 @@ fun RssIdeRoot(
     val showNotifRationale by viewModel.showNotificationRationale.collectAsStateWithLifecycle()
     val exploreState by viewModel.exploreController.uiState.collectAsStateWithLifecycle()
     val diagnosticsSnapshot by viewModel.diagnosticsSnapshot.collectAsStateWithLifecycle()
+    val updateEvaluation by viewModel.updateEvaluation.collectAsStateWithLifecycle()
+    val apkDownloadState by viewModel.apkDownloadState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val bottomNavScrollState = rememberBottomNavScrollState()
@@ -169,23 +178,34 @@ fun RssIdeRoot(
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
+    var allowContinueWithoutCompatibleApk by remember(
+        updateEvaluation.status,
+        updateEvaluation.hasCompatibleResolveApk,
+        updateEvaluation.checkedAtMillis
+    ) {
+        mutableStateOf(false)
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LiquidGlassBackdrop {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = if (showBottomBar) 92.dp else 14.dp)
+                )
+            }
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = if (showBottomBar) 66.dp else 12.dp)
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(bottomNavScrollState.nestedScrollConnection)
-        ) {
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .nestedScroll(bottomNavScrollState.nestedScrollConnection)
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
@@ -514,7 +534,12 @@ fun RssIdeRoot(
                         onSignOut = { wipe -> viewModel.signOut(wipe) },
                         onImportGuestSubscriptions = { viewModel.confirmGuestImport() },
                         onOpenDiagnostics = { navController.navigate(AppRoutes.DIAGNOSTICS) },
-                        onOpenUrl = { url -> BrowserHelper.openUrl(context, url) }
+                        onOpenUrl = { url -> BrowserHelper.openUrl(context, url) },
+                        updateEvaluation = updateEvaluation,
+                        onCheckForUpdates = { viewModel.checkForUpdates(force = true) },
+                        onUpdateNow = { viewModel.startUpdateDownload(context) },
+                        onOpenVersionHistory = { BrowserHelper.openUrl(context, NetworkConfig.GITHUB_RELEASES_HTML_URL) },
+                        onAutoCheckOptionalUpdatesChange = viewModel::setAutoCheckOptionalUpdates
                     )
                 }
 
@@ -538,6 +563,7 @@ fun RssIdeRoot(
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
+        }
         }
     }
 
@@ -570,10 +596,8 @@ fun RssIdeRoot(
         !showPasteCallbackDialog
     ) {
         val scheme = MaterialTheme.colorScheme
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { viewModel.dismissAuthPrompt() },
-            shape = RoundedCornerShape(10.dp),
-            containerColor = scheme.surfaceContainer,
             title = { Text(stringResource(R.string.onboarding_auth_in_progress)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -584,7 +608,7 @@ fun RssIdeRoot(
                     )
                     OutlinedButton(
                         onClick = { BrowserHelper.openAppByDefaultSettings(context) },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, scheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -595,15 +619,14 @@ fun RssIdeRoot(
                     }
                     Button(
                         onClick = { showPasteCallbackDialog = true },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.auth_paste_callback_cta))
                     }
                 }
             },
-            confirmButton = {},
-            dismissButton = {
+            confirmButton = {
                 TextButton(onClick = { viewModel.dismissAuthPrompt() }) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -620,10 +643,8 @@ fun RssIdeRoot(
 
     val importPrompt = authProgress as? AuthProgressState.PromptGuestImport
     if (importPrompt != null) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { viewModel.dismissAuthPrompt() },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(stringResource(R.string.profile_import_guest_title)) },
             text = {
                 Text(stringResource(R.string.profile_import_guest_body, importPrompt.guestSubscriptionCount))
@@ -631,7 +652,7 @@ fun RssIdeRoot(
             confirmButton = {
                 Button(
                     onClick = { viewModel.confirmGuestImport() },
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(stringResource(R.string.profile_import_guest_confirm))
                 }
@@ -642,5 +663,43 @@ fun RssIdeRoot(
                 }
             }
         )
+    }
+
+        // Mandatory obsolete/blocked version gate takes highest priority over optional prompts and main tabs.
+        if (updateEvaluation.status == UpdateStatus.OBSOLETE_BLOCKED &&
+            (updateEvaluation.hasCompatibleResolveApk || !allowContinueWithoutCompatibleApk)
+        ) {
+            ObsoleteVersionFullScreenGate(
+                evaluation = updateEvaluation,
+                downloadState = apkDownloadState,
+                onUpdateNow = { viewModel.startUpdateDownload(context) },
+                onRetryCheck = { viewModel.checkForUpdates(force = true) },
+                onOpenSupport = { BrowserHelper.openUrl(context, NetworkConfig.SUPPORT_URL) },
+                onExportLocalData = { viewModel.exportLocalData(context) },
+                onContinueWithoutCompatibleApk = if (!updateEvaluation.hasCompatibleResolveApk) {
+                    { allowContinueWithoutCompatibleApk = true }
+                } else {
+                    null
+                }
+            )
+        } else if (updateEvaluation.shouldShowOptionalPrompt && apkDownloadState.phase == ApkDownloadPhase.IDLE) {
+            OptionalUpdateModal(
+                evaluation = updateEvaluation,
+                onUpdateNow = { viewModel.startUpdateDownload(context) },
+                onLater = { viewModel.dismissOptionalUpdateForLater() },
+                onOpenReleases = { BrowserHelper.openUrl(context, NetworkConfig.GITHUB_RELEASES_HTML_URL) }
+            )
+        }
+
+        if (apkDownloadState.phase != ApkDownloadPhase.IDLE) {
+            ApkDownloadModal(
+                state = apkDownloadState,
+                onCancel = { viewModel.cancelUpdateDownload() },
+                onRetry = { viewModel.startUpdateDownload(context) },
+                onGrantInstallPermission = { viewModel.requestUnknownAppSourcesPermission(context) },
+                onOpenReleasesFallback = { BrowserHelper.openUrl(context, NetworkConfig.GITHUB_RELEASES_HTML_URL) },
+                onDismiss = { viewModel.dismissDownloadModal() }
+            )
+        }
     }
 }

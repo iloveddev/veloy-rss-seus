@@ -13,6 +13,10 @@
 -keepclassmembers class kg.fs.veylo.rss.data.remote.** {
     *** Companion;
 }
+-keep,includedescriptorclasses class kg.fs.veylo.rss.update.**$$serializer { *; }
+-keepclassmembers class kg.fs.veylo.rss.update.** {
+    *** Companion;
+}
 
 # Room entities and database
 -keep class * extends androidx.room.RoomDatabase

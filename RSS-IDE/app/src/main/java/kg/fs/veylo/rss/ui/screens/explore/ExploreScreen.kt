@@ -88,7 +88,11 @@ import kg.fs.veylo.rss.ui.components.common.localizedErrorMessage
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.ReputationAndBadgesRow
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
+import kg.fs.veylo.rss.ui.theme.GlassIconWell
+import kg.fs.veylo.rss.ui.theme.GlassPill
+import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusTopProgressBar
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 import kg.fs.veylo.rss.ui.theme.seusPressScale
 import kg.fs.veylo.rss.ui.theme.seusSlideUpEntrance
 
@@ -118,26 +122,26 @@ fun ExploreScreen(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .background(if (glass.enabled) Color.Transparent else scheme.background)
             .statusBarsPadding()
     ) {
-        // Minimalist bordered Search Header + Refresh + Manual RSS
+        // iOS 26 Liquid Glass Floating Search Header + Glass Icon Wells
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
-                color = scheme.surfaceContainer,
-                border = BorderStroke(1.dp, scheme.outlineVariant)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .liquidGlass(shape = RoundedCornerShape(26.dp), elevated = true)
             ) {
                 TextField(
                     value = state.query,
@@ -182,38 +186,30 @@ fun ExploreScreen(
                 )
             }
 
-            Surface(
+            GlassIconWell(
                 onClick = onRefreshExplore,
-                shape = RoundedCornerShape(8.dp),
-                color = scheme.surfaceContainer,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
-                modifier = Modifier.size(52.dp)
+                size = 50.dp,
+                shape = RoundedCornerShape(20.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.action_refresh),
-                        tint = scheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.action_refresh),
+                    tint = scheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
-            Surface(
+            GlassIconWell(
                 onClick = onOpenManualSubscribe,
-                shape = RoundedCornerShape(8.dp),
-                color = scheme.surfaceContainer,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
-                modifier = Modifier.size(52.dp)
+                size = 50.dp,
+                shape = RoundedCornerShape(20.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.AddLink,
-                        contentDescription = stringResource(R.string.action_add_manual),
-                        tint = scheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.AddLink,
+                    contentDescription = stringResource(R.string.action_add_manual),
+                    tint = scheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
@@ -228,12 +224,12 @@ fun ExploreScreen(
             )
         }
 
-        // Category selector row
+        // Category selector row (Liquid Glass pills)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ExploreCategory.entries.forEach { cat ->
@@ -245,24 +241,23 @@ fun ExploreScreen(
                     ExploreCategory.COMMUNITIES -> stringResource(R.string.explore_tab_communities)
                     ExploreCategory.COMMENTS -> stringResource(R.string.explore_tab_comments)
                 }
-                Surface(
+                GlassPill(
+                    selected = selected,
                     onClick = { onCategorySelected(cat) },
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (selected) scheme.onSurface else scheme.surfaceContainer,
-                    border = BorderStroke(1.dp, if (selected) scheme.onSurface else scheme.outlineVariant)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) scheme.background else scheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
         }
 
-        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+        if (!glass.enabled) {
+            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+        }
 
         OfflineStatusBanner(isOnline = isOnline)
 
@@ -299,7 +294,7 @@ fun ExploreScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)
             ) {
                 if (state.query.isBlank()) {
                     if (state.searchHistory.isNotEmpty()) {
@@ -333,14 +328,11 @@ fun ExploreScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 state.searchHistory.forEach { term ->
-                                    Surface(
+                                    GlassPill(
                                         onClick = { onSubmitSearch(term) },
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = scheme.surfaceContainer,
-                                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
@@ -367,11 +359,13 @@ fun ExploreScreen(
                                     }
                                 }
                             }
-                            HorizontalDivider(
-                                modifier = Modifier.padding(top = 8.dp),
-                                thickness = 1.dp,
-                                color = scheme.outlineVariant
-                            )
+                            if (!glass.enabled) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    thickness = 1.dp,
+                                    color = scheme.outlineVariant
+                                )
+                            }
                         }
                     }
 
@@ -397,7 +391,9 @@ fun ExploreScreen(
                                     board = board,
                                     onOpenBoard = { onOpenExternalUrl(board.webUrl) }
                                 )
-                                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                if (!glass.enabled) {
+                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                }
                             }
                         }
                     } else {
@@ -431,7 +427,9 @@ fun ExploreScreen(
                                     color = scheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                                 )
-                                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                if (!glass.enabled) {
+                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                }
                             }
                             items(
                                 items = state.publicFeed,
@@ -452,7 +450,9 @@ fun ExploreScreen(
                                     onOpenExternal = { onOpenExternalUrl(post.canonicalUrl) },
                                     onToggleTranslate = { onToggleTextTranslation(trKey, sourceText) }
                                 )
-                                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                if (!glass.enabled) {
+                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                }
                             }
                         }
                     }
@@ -481,7 +481,9 @@ fun ExploreScreen(
                                         onOpenExternal = { onOpenExternalUrl(post.canonicalUrl) },
                                         onToggleTranslate = { onToggleTextTranslation(trKey, sourceText) }
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    if (!glass.enabled) {
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    }
                                 }
                             }
                         }
@@ -500,7 +502,9 @@ fun ExploreScreen(
                                         onFollow = { onFollowUser(user.username, user.isFederatedGhost) },
                                         onManageFollowing = onOpenFollowingTab
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    if (!glass.enabled) {
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    }
                                 }
                             }
                         }
@@ -516,7 +520,9 @@ fun ExploreScreen(
                                         topic = topic,
                                         onOpenTopic = { onOpenExternalUrl(topic.webUrl) }
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    if (!glass.enabled) {
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    }
                                 }
                             }
                         }
@@ -532,7 +538,9 @@ fun ExploreScreen(
                                         board = board,
                                         onOpenBoard = { onOpenExternalUrl(board.webUrl) }
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    if (!glass.enabled) {
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    }
                                 }
                             }
                         }
@@ -552,7 +560,9 @@ fun ExploreScreen(
                                         onOpenAuthor = { comment.authorUsername?.let(onOpenPublicProfile) },
                                         onToggleTranslate = { onToggleTextTranslation(trKey, comment.excerpt) }
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    if (!glass.enabled) {
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                    }
                                 }
                             }
                         }
@@ -613,8 +623,22 @@ private fun ExplorePostCard(
     val activeTitle = if (showingTranslated) translatedLines.first.ifBlank { post.title } else post.title
     val activeSummary = if (showingTranslated) translatedLines.second.ifBlank { post.summary } else post.summary
 
-    Column(
-        modifier = Modifier
+    val glass = LocalGlassConfig.current
+    val postCardModifier = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .seusSlideUpEntrance(key = post.postId)
+            .seusPressScale(interaction, pressedScale = 0.988f)
+            .liquidGlass(shape = RoundedCornerShape(22.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onOpenPost
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .seusSlideUpEntrance(key = post.postId)
             .seusPressScale(interaction, pressedScale = 0.992f)
@@ -623,7 +647,11 @@ private fun ExplorePostCard(
                 indication = androidx.compose.material3.ripple(),
                 onClick = onOpenPost
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+
+    Column(
+        modifier = postCardModifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -745,30 +773,28 @@ private fun ExplorePostCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 post.boardName?.let { board ->
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = scheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(shape = RoundedCornerShape(999.dp), elevated = true)
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = board,
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            color = scheme.onSurface
                         )
                     }
                 }
                 post.topics.take(3).forEach { topic ->
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = scheme.surfaceContainer,
-                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(shape = RoundedCornerShape(999.dp))
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "#$topic",
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            color = scheme.onSurfaceVariant
                         )
                     }
                 }
@@ -868,25 +894,34 @@ private fun ExploreBoardRow(
     onOpenBoard: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
+    val glass = LocalGlassConfig.current
+    val rowMod = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .liquidGlass(shape = RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpenBoard)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenBoard)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+    Row(
+        modifier = rowMod,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = scheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, scheme.outlineVariant),
-            modifier = Modifier.size(40.dp)
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .liquidGlass(shape = RoundedCornerShape(14.dp), elevated = true),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = board.icon?.takeIf { it.isNotBlank() } ?: "#",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
+            Text(
+                text = board.icon?.takeIf { it.isNotBlank() } ?: "#",
+                style = MaterialTheme.typography.titleMedium
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -934,27 +969,36 @@ private fun ExploreTopicRow(
     onOpenTopic: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
+    val glass = LocalGlassConfig.current
+    val topicMod = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .liquidGlass(shape = RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpenTopic)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenTopic)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+    Row(
+        modifier = topicMod,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = scheme.surfaceContainer,
-            border = BorderStroke(1.dp, scheme.outlineVariant),
-            modifier = Modifier.size(38.dp)
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .liquidGlass(shape = RoundedCornerShape(14.dp), elevated = true),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Tag,
-                    contentDescription = null,
-                    tint = scheme.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Tag,
+                contentDescription = null,
+                tint = scheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -992,14 +1036,26 @@ private fun ExploreCommentRow(
     onToggleTranslate: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     val showingTranslated = translationState?.showTranslated == true && !translationState.translatedText.isNullOrBlank()
     val bodyText = if (showingTranslated) translationState!!.translatedText!! else comment.excerpt
 
-    Column(
-        modifier = Modifier
+    val commentMod = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .liquidGlass(shape = RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpenPost)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenPost)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+
+    Column(
+        modifier = commentMod,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
@@ -1073,11 +1129,25 @@ private fun ExploreUserRow(
     onManageFollowing: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalGlassConfig.current
     val card = user.enrichedProfile
     val rowInteraction = remember { MutableInteractionSource() }
 
-    Row(
-        modifier = Modifier
+    val userRowModifier = if (glass.enabled) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .seusSlideUpEntrance(key = user.username)
+            .seusPressScale(rowInteraction, pressedScale = 0.988f)
+            .liquidGlass(shape = RoundedCornerShape(22.dp))
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onOpenProfile
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    } else {
+        Modifier
             .fillMaxWidth()
             .seusSlideUpEntrance(key = user.username)
             .seusPressScale(rowInteraction, pressedScale = 0.992f)
@@ -1086,7 +1156,11 @@ private fun ExploreUserRow(
                 indication = androidx.compose.material3.ripple(),
                 onClick = onOpenProfile
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    }
+
+    Row(
+        modifier = userRowModifier,
         verticalAlignment = Alignment.Top
     ) {
         UserAvatarWithEffect(

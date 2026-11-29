@@ -33,6 +33,8 @@ import kg.fs.veylo.rss.sync.WorkStateCode
 import kg.fs.veylo.rss.ui.screens.diagnostics.ApiDiagStatus
 import kg.fs.veylo.rss.ui.screens.diagnostics.DiagnosticsSnapshot
 import kg.fs.veylo.rss.ui.screens.explore.ExploreController
+import kg.fs.veylo.rss.update.domain.ApkDownloadState
+import kg.fs.veylo.rss.update.domain.UpdateEvaluation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -78,6 +80,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val seusExploreClient = container.seusExploreClient
     private val ownPostsCache = container.ownPostsCache
     private val translationClient = container.translationClient
+    private val updateRepository = container.updateRepository
+    private val localDataExporter = container.localDataExporter
+
+    val updateEvaluation: StateFlow<UpdateEvaluation> = updateRepository.evaluation
+    val apkDownloadState: StateFlow<ApkDownloadState> = updateRepository.downloadState
 
     val exploreController = ExploreController(
         scope = viewModelScope,
@@ -300,6 +307,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     refreshOwnProfilePosts(force = true)
                 }
             }
+        }
+        viewModelScope.launch {
+            updateRepository.checkForUpdates(force = false)
         }
     }
 
@@ -807,6 +817,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             _isCheckingApis.value = false
+        }
+    }
+
+    // --- Veylo Update & Version Control ---
+    fun checkForUpdates(force: Boolean = true) {
+        viewModelScope.launch {
+            updateRepository.checkForUpdates(force = force)
+        }
+    }
+
+    fun checkForUpdatesIfCacheExpired() {
+        viewModelScope.launch {
+            updateRepository.checkForUpdates(force = false)
+        }
+    }
+
+    fun dismissOptionalUpdateForLater() {
+        val tag = updateEvaluation.value.latestRelease?.tagName ?: return
+        updateRepository.dismissOptionalUpdateForLater(tag)
+    }
+
+    fun setAutoCheckOptionalUpdates(enabled: Boolean) {
+        updateRepository.setAutoCheckOptionalUpdates(enabled)
+    }
+
+    fun startUpdateDownload(context: Context) {
+        updateRepository.startApkDownloadAndVerification(viewModelScope, context)
+    }
+
+    fun cancelUpdateDownload() {
+        updateRepository.cancelActiveDownload()
+    }
+
+    fun requestUnknownAppSourcesPermission(context: Context) {
+        updateRepository.requestInstallUnknownAppsPermission(context)
+    }
+
+    fun retryPendingUpdateInstallIfPermitted(context: Context) {
+        updateRepository.retryInstallDownloadedApkIfPermitted(context)
+    }
+
+    fun dismissDownloadModal() {
+        updateRepository.resetDownloadState()
+    }
+
+    fun exportLocalData(context: Context) {
+        viewModelScope.launch {
+            val exported = localDataExporter.exportAndShare(context, activeAccountId.value)
+            if (!exported) {
+                _snackbarEvents.emit(localizedContext().getString(R.string.update_export_error))
+            }
         }
     }
 }

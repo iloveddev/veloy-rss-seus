@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
                         viewModel.refreshNotificationSystemState()
+                        viewModel.checkForUpdatesIfCacheExpired()
+                        viewModel.retryPendingUpdateInstallIfPermitted(this@MainActivity)
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)

@@ -129,7 +129,7 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColors: Boolean = false,
     val glassEnabled: Boolean = true,
-    val glassIntensity: GlassIntensity = GlassIntensity.MEDIUM,
+    val glassIntensity: GlassIntensity = GlassIntensity.HIGH,
     val reducedAnimations: Boolean = false,
     val performanceMode: Boolean = false,
     val textSizePreset: TextSizePreset = TextSizePreset.DEFAULT,

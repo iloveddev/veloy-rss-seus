@@ -66,6 +66,7 @@ import kg.fs.veylo.rss.domain.ProfileBadge
 import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusMotion
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 
 @Composable
 fun UserAvatarWithEffect(
@@ -287,18 +288,18 @@ fun MinimalistMicroBadge(
     leadingIcon: ImageVector? = null
 ) {
     val glass = LocalGlassConfig.current
-    val bgAlpha = if (glass.isDark) 0.14f else 0.10f
-    val borderAlpha = if (glass.isDark) 0.45f else 0.35f
+    val bgAlpha = if (glass.isDark) 0.18f else 0.14f
+    val borderAlpha = if (glass.isDark) 0.52f else 0.42f
     val textColor = ColorUtils.ensureReadableOnSurface(accentColor, glass.isDark)
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(999.dp),
         color = accentColor.copy(alpha = bgAlpha),
         border = BorderStroke(1.dp, accentColor.copy(alpha = borderAlpha))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -454,13 +455,12 @@ fun ReputationAndBadgesRow(
                 !growthName.isNullOrBlank() -> growthName
                 else -> "Lv. $growthLevel"
             }
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = scheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, scheme.outlineVariant)
+            Box(
+                modifier = Modifier
+                    .liquidGlass(shape = RoundedCornerShape(999.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -552,8 +552,9 @@ fun StatsGlassCard(
     val scheme = MaterialTheme.colorScheme
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(14.dp)
+        shape = RoundedCornerShape(22.dp),
+        elevated = true,
+        contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(

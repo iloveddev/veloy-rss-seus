@@ -1,7 +1,6 @@
 package kg.fs.veylo.rss.ui.components.publication
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -67,8 +66,10 @@ import kg.fs.veylo.rss.domain.FeedPublication
 import kg.fs.veylo.rss.ui.PostTranslationUiState
 import kg.fs.veylo.rss.ui.components.profile.PersonalizedDisplayName
 import kg.fs.veylo.rss.ui.components.profile.UserAvatarWithEffect
+import kg.fs.veylo.rss.ui.theme.GlassSurface
 import kg.fs.veylo.rss.ui.theme.LocalGlassConfig
 import kg.fs.veylo.rss.ui.theme.SeusPalette
+import kg.fs.veylo.rss.ui.theme.liquidGlass
 import kg.fs.veylo.rss.ui.theme.seusPressScale
 import kg.fs.veylo.rss.ui.theme.seusSlideUpEntrance
 
@@ -101,15 +102,36 @@ fun ThreadsPublicationItem(
         DateValidity.UNAVAILABLE -> stringResource(R.string.feed_date_unavailable)
     }
 
-    val unreadBg = if (!publication.isRead) {
-        val baseTint = if (glass.isDark) SeusPalette.UnreadTintDark else SeusPalette.UnreadTintLight
-        baseTint.copy(alpha = if (glass.isDark) 0.28f else 0.40f)
+    val unreadTintOverride = if (!publication.isRead) {
+        if (glass.isDark) Color(0xFF282217) else Color(0xFFFFFAEC)
     } else {
-        androidx.compose.ui.graphics.Color.Transparent
+        null
     }
 
-    Column(
-        modifier = modifier
+    val cardModifier = if (glass.enabled) {
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .seusSlideUpEntrance(key = publication.publicationId)
+            .seusPressScale(rowInteraction, pressedScale = 0.988f)
+            .liquidGlass(
+                shape = RoundedCornerShape(22.dp),
+                tintOverride = unreadTintOverride
+            )
+            .clickable(
+                interactionSource = rowInteraction,
+                indication = androidx.compose.material3.ripple()
+            ) { onOpenDetail(publication.publicationId) }
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .animateContentSize()
+    } else {
+        val unreadBg = if (!publication.isRead) {
+            val baseTint = if (glass.isDark) SeusPalette.UnreadTintDark else SeusPalette.UnreadTintLight
+            baseTint.copy(alpha = if (glass.isDark) 0.28f else 0.40f)
+        } else {
+            Color.Transparent
+        }
+        modifier
             .fillMaxWidth()
             .seusSlideUpEntrance(key = publication.publicationId)
             .seusPressScale(rowInteraction, pressedScale = 0.992f)
@@ -120,6 +142,10 @@ fun ThreadsPublicationItem(
             ) { onOpenDetail(publication.publicationId) }
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .animateContentSize()
+    }
+
+    Column(
+        modifier = cardModifier
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -150,16 +176,15 @@ fun ThreadsPublicationItem(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (!publication.authorGrowthName.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = scheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, scheme.outlineVariant)
+                        Box(
+                            modifier = Modifier
+                                .liquidGlass(shape = RoundedCornerShape(999.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = publication.authorGrowthName,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                color = scheme.onSurfaceVariant
                             )
                         }
                     }
@@ -268,16 +293,15 @@ fun ThreadsPublicationItem(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 publication.categories.take(4).forEach { cat ->
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = scheme.surfaceContainer,
-                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(shape = RoundedCornerShape(999.dp))
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "#$cat",
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            color = scheme.onSurfaceVariant
                         )
                     }
                 }
@@ -352,10 +376,12 @@ fun ThreadsPublicationItem(
             }
         }
     }
-    HorizontalDivider(
-        thickness = 1.dp,
-        color = scheme.outlineVariant
-    )
+    if (!glass.enabled) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = scheme.outlineVariant
+        )
+    }
 }
 
 @Composable
@@ -402,16 +428,14 @@ fun SanitizedContentRenderer(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(scheme.surfaceContainer)
-                            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(6.dp))
-                            .padding(vertical = 8.dp, horizontal = 10.dp)
+                            .liquidGlass(shape = RoundedCornerShape(14.dp))
+                            .padding(vertical = 9.dp, horizontal = 12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(2.dp)
+                                .width(2.5.dp)
                                 .height(20.dp)
-                                .background(scheme.onSurfaceVariant, RoundedCornerShape(1.dp))
+                                .background(scheme.tertiary.copy(alpha = 0.75f), RoundedCornerShape(2.dp))
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -422,10 +446,8 @@ fun SanitizedContentRenderer(
                     }
                 }
                 is ContentBlock.CodeBlock -> {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = scheme.surfaceContainer,
-                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                    GlassSurface(
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -434,7 +456,7 @@ fun SanitizedContentRenderer(
                             color = scheme.onSurface,
                             modifier = Modifier
                                 .horizontalScroll(rememberScrollState())
-                                .padding(10.dp)
+                                .padding(12.dp)
                         )
                     }
                 }
@@ -544,17 +566,16 @@ private fun LinkCardView(
     onOpenUrl: (String) -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = { onOpenUrl(card.targetUrl) },
-        shape = RoundedCornerShape(8.dp),
-        color = scheme.surfaceContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
+    GlassSurface(
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpenUrl(card.targetUrl) }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (!card.thumbnailUrl.isNullOrBlank() && allowNetworkImages) {
@@ -564,7 +585,7 @@ private fun LinkCardView(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(10.dp))
                 )
                 Spacer(Modifier.width(10.dp))
             }
@@ -600,10 +621,8 @@ private fun RestrictedNoticeCard(
     onOpenUrl: (String) -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = scheme.surfaceContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+    GlassSurface(
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
